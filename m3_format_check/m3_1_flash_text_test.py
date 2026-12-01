@@ -3285,3 +3285,25 @@ class TestCombinedRequest:
                                        tools=[ECHO_TOOL_OAI]), stream=stream)
         _assert_contract(r2, f"29_03 turn 2 stream={stream}")
         assert_text_or_declared_calls(r2, [ECHO_TOOL_OAI], f"29_03 turn 2 stream={stream}")
+
+    @pytest.mark.timeout(900)
+    def test_29_04_context_overflow_is_recognisable(self):
+        """29_04 — Input above the context window is rejected with 413, or with 400 whose
+        body names the context limit ("context length" / "context window"), so the caller
+        can tell overflow from other errors."""
+        fixture = os.path.join(os.path.dirname(__file__), "fixtures", "xiyouji_1m_long_context.txt")
+        assert os.path.exists(fixture), f"fixture missing: {fixture}"
+        with open(fixture, "r", encoding="utf-8") as f:
+            text = f.read()
+        r = oai_chat({"messages": [{"role": "system", "content": text},
+                                   {"role": "user", "content": "主角叫什么名字?只回答名字。"}],
+                      "max_tokens": 64}, timeout=900)
+        if r["status"] == 200:
+            pytest.skip("29_04 input fits this endpoint's context window")
+        body = str(r.get("body")).lower()
+        # "context length" also covers "maximum context length" and wordings such as
+        # "The input (N tokens) is longer than the model's context length (M tokens)."
+        named = "context length" in body or "context window" in body
+        assert r["status"] == 413 or (r["status"] == 400 and named), (
+            f"29_04 expected 413, or 400 naming the context limit, got {r['status']}: {body[:300]}"
+        )
