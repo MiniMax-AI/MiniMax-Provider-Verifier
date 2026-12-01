@@ -315,7 +315,6 @@
 | 29_01 | `test_29_01_prompt_cache_key[empty\|non_empty]` | `prompt_cache_key` empty / a non-empty key | `assert_oai_success` |
 | 29_02 | `test_29_02_combined_text[non_stream\|stream]` | Plain text with `max_tokens`, `thinking=adaptive` and `prompt_cache_key` together | Strict contract + `finish_reason=stop` |
 | 29_03 | `test_29_03_combined_tool_loop[non_stream\|stream]` | Tool loop with the same fields: turn-2 assistant `content=""` + tool result | Turn 1 `tool_calls`; turn 2 strict contract + a text answer or calls to declared functions only |
-| 29_04 | `test_29_04_context_overflow_is_recognisable` | Input above the context window | 413, or 400 naming the context limit (contains `context length` or `context window`, e.g. `maximum context length`, `... longer than the model's context length`); skip when it fits |
 
 ---
 

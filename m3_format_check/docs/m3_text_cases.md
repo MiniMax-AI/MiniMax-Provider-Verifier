@@ -314,7 +314,6 @@
 | 29_01 | `test_29_01_prompt_cache_key[empty\|non_empty]` | `prompt_cache_key` 为空串 / 非空 key | `assert_oai_success` |
 | 29_02 | `test_29_02_combined_text[non_stream\|stream]` | 纯文本,同时带 `max_tokens`、`thinking=adaptive`、`prompt_cache_key` | 严格契约 + `finish_reason=stop` |
 | 29_03 | `test_29_03_combined_tool_loop[non_stream\|stream]` | 同样字段下的工具回环:第 2 轮 assistant `content=""` + tool 结果 | 第 1 轮 `tool_calls`;第 2 轮严格契约 + 返回文本或只调用已声明的函数 |
-| 29_04 | `test_29_04_context_overflow_is_recognisable` | 超出上下文窗口的输入 | 413,或 400 且报错点明上下文上限(包含 `context length` 或 `context window`,如 `maximum context length`、`... longer than the model's context length`);能处理时 skip |
 
 ---
 
