@@ -1371,7 +1371,7 @@ class TestImageSizeLimit:
         )
 
     @pytest.mark.timeout(900)
-    def test_11_08_request_body_over_64mb(self):
+    def test_11_08_request_body_over_128mb(self):
         """11_08 — Request body of ~129 MiB, just above the 128 MiB cap → HTTP 200 or 4xx.
 
         Several real images, each under the 10 MiB per-image cap, so the total body size
@@ -1421,7 +1421,7 @@ class TestImageSizeLimit:
             )
 
     @pytest.mark.timeout(900)
-    def test_11_10_request_body_under_64mb(self):
+    def test_11_10_request_body_under_128mb(self):
         """11_10 — Request body of ~127 MiB, just below the 128 MiB cap → HTTP 200.
 
         Same construction as 11_08 (real images, each under the 10 MiB per-image cap),
