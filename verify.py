@@ -460,7 +460,7 @@ class ValidatorRunner:
             if self.incremental and h in existing_hash_map:
                 r = existing_hash_map[h]
                 if r.get("status") == "success":
-                    self.results.append(r)
+                    self.results.append({**r, "data_index": data_index})
                     continue  # skip successful
             tasks.append(self.process_request(req, data_index))
 
