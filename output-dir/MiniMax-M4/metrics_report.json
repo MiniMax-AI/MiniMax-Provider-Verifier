@@ -3,8 +3,8 @@
         "total_files": 10,
         "average_metrics": {
             "1. Query-Success-Rate": 1.0,
-            "2. ToolCalls-Match-Rate": 0.9869999999999999,
-            "4. ToolCalls-Schema-Accuracy": 1.0,
+            "2. ToolCalls-Match-Rate": 0.99,
+            "4. ToolCalls-Schema-Accuracy": 0.9952380952380953,
             "5. Error-Only-Reasoning-Rate": 0.0,
             "6. Language-Following-Success-Rate": 1.0,
             "7. Scenario-Check-Pass-Rate": 1.0
@@ -12,8 +12,8 @@
     },
     "results": [
         {
-            "file": "output-dir/MiniMax-M3.1-Flash-a/loop_01/minimax-m3-1-flash-a/minimax-m3-1-flash-a_summary.json",
-            "model": "minimax-M3.1-Flash-a",
+            "file": "output-dir/MiniMax-M4/loop_01/minimax-m4-official/minimax-m4-official_summary.json",
+            "model": "MiniMax-M4",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 0.99,
@@ -24,8 +24,8 @@
             }
         },
         {
-            "file": "output-dir/MiniMax-M3.1-Flash-a/loop_02/minimax-m3-1-flash-a/minimax-m3-1-flash-a_summary.json",
-            "model": "minimax-M3.1-Flash-a",
+            "file": "output-dir/MiniMax-M4/loop_02/minimax-m4-official/minimax-m4-official_summary.json",
+            "model": "MiniMax-M4",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 0.99,
@@ -36,8 +36,8 @@
             }
         },
         {
-            "file": "output-dir/MiniMax-M3.1-Flash-a/loop_03/minimax-m3-1-flash-a/minimax-m3-1-flash-a_summary.json",
-            "model": "minimax-M3.1-Flash-a",
+            "file": "output-dir/MiniMax-M4/loop_03/minimax-m4-official/minimax-m4-official_summary.json",
+            "model": "MiniMax-M4",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 0.99,
@@ -48,8 +48,20 @@
             }
         },
         {
-            "file": "output-dir/MiniMax-M3.1-Flash-a/loop_04/minimax-m3-1-flash-a/minimax-m3-1-flash-a_summary.json",
-            "model": "minimax-M3.1-Flash-a",
+            "file": "output-dir/MiniMax-M4/loop_04/minimax-m4-official/minimax-m4-official_summary.json",
+            "model": "MiniMax-M4",
+            "metrics": {
+                "1. Query-Success-Rate": 1.0,
+                "2. ToolCalls-Match-Rate": 0.99,
+                "4. ToolCalls-Schema-Accuracy": 0.9880952380952381,
+                "5. Error-Only-Reasoning-Rate": 0.0,
+                "6. Language-Following-Success-Rate": 1.0,
+                "7. Scenario-Check-Pass-Rate": 1.0
+            }
+        },
+        {
+            "file": "output-dir/MiniMax-M4/loop_05/minimax-m4-official/minimax-m4-official_summary.json",
+            "model": "MiniMax-M4",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 0.99,
@@ -60,44 +72,8 @@
             }
         },
         {
-            "file": "output-dir/MiniMax-M3.1-Flash-a/loop_05/minimax-m3-1-flash-a/minimax-m3-1-flash-a_summary.json",
-            "model": "minimax-M3.1-Flash-a",
-            "metrics": {
-                "1. Query-Success-Rate": 1.0,
-                "2. ToolCalls-Match-Rate": 0.98,
-                "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Error-Only-Reasoning-Rate": 0.0,
-                "6. Language-Following-Success-Rate": 1.0,
-                "7. Scenario-Check-Pass-Rate": 1.0
-            }
-        },
-        {
-            "file": "output-dir/MiniMax-M3.1-Flash-a/loop_06/minimax-m3-1-flash-a/minimax-m3-1-flash-a_summary.json",
-            "model": "minimax-M3.1-Flash-a",
-            "metrics": {
-                "1. Query-Success-Rate": 1.0,
-                "2. ToolCalls-Match-Rate": 0.98,
-                "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Error-Only-Reasoning-Rate": 0.0,
-                "6. Language-Following-Success-Rate": 1.0,
-                "7. Scenario-Check-Pass-Rate": 1.0
-            }
-        },
-        {
-            "file": "output-dir/MiniMax-M3.1-Flash-a/loop_07/minimax-m3-1-flash-a/minimax-m3-1-flash-a_summary.json",
-            "model": "minimax-M3.1-Flash-a",
-            "metrics": {
-                "1. Query-Success-Rate": 1.0,
-                "2. ToolCalls-Match-Rate": 0.98,
-                "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Error-Only-Reasoning-Rate": 0.0,
-                "6. Language-Following-Success-Rate": 1.0,
-                "7. Scenario-Check-Pass-Rate": 1.0
-            }
-        },
-        {
-            "file": "output-dir/MiniMax-M3.1-Flash-a/loop_08/minimax-m3-1-flash-a/minimax-m3-1-flash-a_summary.json",
-            "model": "minimax-M3.1-Flash-a",
+            "file": "output-dir/MiniMax-M4/loop_06/minimax-m4-official/minimax-m4-official_summary.json",
+            "model": "MiniMax-M4",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 0.99,
@@ -108,8 +84,32 @@
             }
         },
         {
-            "file": "output-dir/MiniMax-M3.1-Flash-a/loop_09/minimax-m3-1-flash-a/minimax-m3-1-flash-a_summary.json",
-            "model": "minimax-M3.1-Flash-a",
+            "file": "output-dir/MiniMax-M4/loop_07/minimax-m4-official/minimax-m4-official_summary.json",
+            "model": "MiniMax-M4",
+            "metrics": {
+                "1. Query-Success-Rate": 1.0,
+                "2. ToolCalls-Match-Rate": 0.99,
+                "4. ToolCalls-Schema-Accuracy": 0.9880952380952381,
+                "5. Error-Only-Reasoning-Rate": 0.0,
+                "6. Language-Following-Success-Rate": 1.0,
+                "7. Scenario-Check-Pass-Rate": 1.0
+            }
+        },
+        {
+            "file": "output-dir/MiniMax-M4/loop_08/minimax-m4-official/minimax-m4-official_summary.json",
+            "model": "MiniMax-M4",
+            "metrics": {
+                "1. Query-Success-Rate": 1.0,
+                "2. ToolCalls-Match-Rate": 0.99,
+                "4. ToolCalls-Schema-Accuracy": 0.9761904761904762,
+                "5. Error-Only-Reasoning-Rate": 0.0,
+                "6. Language-Following-Success-Rate": 1.0,
+                "7. Scenario-Check-Pass-Rate": 1.0
+            }
+        },
+        {
+            "file": "output-dir/MiniMax-M4/loop_09/minimax-m4-official/minimax-m4-official_summary.json",
+            "model": "MiniMax-M4",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 0.99,
@@ -120,8 +120,8 @@
             }
         },
         {
-            "file": "output-dir/MiniMax-M3.1-Flash-a/loop_10/minimax-m3-1-flash-a/minimax-m3-1-flash-a_summary.json",
-            "model": "minimax-M3.1-Flash-a",
+            "file": "output-dir/MiniMax-M4/loop_10/minimax-m4-official/minimax-m4-official_summary.json",
+            "model": "MiniMax-M4",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 0.99,
