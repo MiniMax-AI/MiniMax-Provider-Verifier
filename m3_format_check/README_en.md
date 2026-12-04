@@ -17,10 +17,15 @@ m3_format_check/
 ├── pytest.ini               # python_files=m3_*_tests.py / timeout=1800s
 ├── requirements.txt         # httpx + pytest + pytest-timeout + pytest-xdist + jsonschema
 ├── logs/                    # Per-run jsonl output (auto-created, git-ignored)
-├── docs/                    # Per-case explanations (bilingual zh/en, one-to-one with m3_*_tests.py)
-│   ├── m3_text_cases.md   / m3_text_cases_en.md    # Text modality case reference
-│   ├── m3_image_cases.md  / m3_image_cases_en.md   # Image modality case reference
-│   └── m3_video_cases.md  / m3_video_cases_en.md   # Video modality case reference
+├── docs/                    # Per-case explanations (bilingual zh/en, matching the test suites)
+│   ├── m3_text_cases.md   / m3_text_cases_en.md    # M3 text modality case reference
+│   ├── m3_image_cases.md  / m3_image_cases_en.md   # M3 image modality case reference
+│   ├── m3_stream_cases.md / m3_stream_cases_en.md  # M3 streaming modality case reference
+│   ├── m3_video_cases.md  / m3_video_cases_en.md   # M3 video modality case reference
+│   ├── m4_text_cases.md   / m4_text_cases_en.md    # M4 text modality case reference
+│   ├── m4_image_cases.md  / m4_image_cases_en.md   # M4 image modality case reference
+│   ├── m4_stream_cases.md / m4_stream_cases_en.md  # M4 streaming modality case reference
+│   └── m4_video_cases.md  / m4_video_cases_en.md   # M4 video modality case reference
 └── fixtures/                # Test media assets (~107MB total)
     ├── 476117246902419462.mp4    # ~5MB cartoon pony clip (PONY base64/URL real-asset cases)
     ├── video_<W>x<H>.mp4         # 5 fixed resolutions (400x300/640x480/1280x720/1920x1080/3840x2160)

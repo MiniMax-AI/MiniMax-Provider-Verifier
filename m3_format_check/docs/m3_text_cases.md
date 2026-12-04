@@ -1,7 +1,7 @@
 # M3 文本模态格式校验 case 清单
 
 > 对应文件:`data/m3_api_test/m3_text_tests.py`
-> 场景说明以 `M3.1-Flash:` 开头的行对应 `m3_format_check/m3_1_flash_text_test.py` 与 `m3_format_check/m4_text_test.py`(以 `M4:` 开头的行仅对应 `m3_format_check/m4_text_test.py`),其余行对应上述文件。
+> 场景说明以 `M3.1-Flash:` 开头的行对应 `m3_format_check/m3_1_flash_text_test.py`,其余行对应上述文件。
 > `M3.1-Flash:` 行用到的严格断言(`helpers.py`)在一次响应上检查全部规则,并把所有违规项一起报出:
 > - `assert_chat_completion_strict`:单个 JSON 对象,`object=chat.completion`、`created` 为整数;`choices` 非空且 `index` 为互不相同的整数;assistant 消息 `content` 为字符串或 null(省略 `content` 键按 null 处理);`finish_reason` 取值合法;`tool_calls` 为空/null 或非空列表,元素带 `id` / `type=function` / `function{name, arguments:字符串}`(允许整数 `index`,其他多余字段不判),id 互不相同;usage 算术成立。
 > - 流式的 `assert_sse_stream_strict` 见 `m3_stream_cases.md`。
@@ -96,11 +96,8 @@
 | 06_07 | `test_06_07_max_tokens_zero` | max_tokens=0(非法值) | 200/400/422 都容忍 |
 | 06_08 | `test_06_08_max_tokens_negative` | max_tokens=-1(非法值) | 400/422 拒绝(返 200 即 fail) |
 | 06_09 | `test_06_09_max_tokens_at_512k` | max_tokens ∈ {512000, 524288} | HTTP 200 |
-| 06_09 | `test_06_09_max_tokens_at_256k` | M4: max_tokens ∈ {256000, 262144}(MiniMax-M4 输出上限 256K) | HTTP 200 |
 | 06_10 | `test_06_10_max_tokens_above_512k` | max_tokens ∈ {524289, 1000000} | 200/400/422 都容忍(严格 provider 拒,宽松 provider 接受截断) |
-| 06_10 | `test_06_10_max_tokens_above_256k` | M4: max_tokens ∈ {262145, 1000000}(超过 MiniMax-M4 256K 上限) | 200/400/422 都容忍(严格部署拒,宽松部署接受截断) |
 | 06_11 | `test_06_11_max_completion_tokens_at_512k` | max_completion_tokens=524288 | 200 或 400 |
-| 06_11 | `test_06_11_max_completion_tokens_at_256k` | M4: max_completion_tokens=262144 | 200 或 400 |
 | 06_14 | `test_06_14_legacy_max_tokens` | M3.1-Flash: 旧字段 `max_tokens=64` | `assert_oai_success` |
 
 ## 07 message_format — 消息内容/角色格式与边界
@@ -301,7 +298,7 @@
 
 ## 27 passthrough_params — user
 
-> 只适用于 `m3_format_check/m3_1_flash_text_test.py` 与 `m3_format_check/m4_text_test.py`。
+> 只适用于 `m3_format_check/m3_1_flash_text_test.py`。
 
 | Case ID | 函数名 | 场景说明 | 主要校验点 |
 |:---:|:---|:---|:---|
@@ -310,7 +307,7 @@
 
 ## 29 combined_request — 常见可选字段组合发送
 
-> 只适用于 `m3_format_check/m3_1_flash_text_test.py` 与 `m3_format_check/m4_text_test.py`。
+> 只适用于 `m3_format_check/m3_1_flash_text_test.py`。
 
 | Case ID | 函数名 | 场景说明 | 主要校验点 |
 |:---:|:---|:---|:---|

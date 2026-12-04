@@ -1,8 +1,8 @@
 # M3 Streaming Packet-Quality Tests
 
 > Corresponding file: `m3_format_check/m3_stream_tests.py`
-> Cases `02_09`, `02_10`, and `02_11` also apply to `m3_format_check/m3_1_flash_stream_test.py` and `m3_format_check/m4_stream_test.py`.
-> Cases `02_12`, `02_14`, `02_20`, `02_21`, `02_22`, `02_23` and `02_24` apply to `m3_format_check/m3_1_flash_stream_test.py` and `m3_format_check/m4_stream_test.py` only.
+> Cases `02_09`, `02_10`, and `02_11` also apply to `m3_format_check/m3_1_flash_stream_test.py`.
+> Cases `02_12`, `02_14`, `02_20`, `02_21`, `02_22`, `02_23` and `02_24` apply to `m3_format_check/m3_1_flash_stream_test.py` only.
 
 ## Scope
 

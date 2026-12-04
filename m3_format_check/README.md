@@ -16,10 +16,15 @@ m3_format_check/
 ├── pytest.ini               # python_files=m3_*_tests.py / timeout=1800s
 ├── requirements.txt         # httpx + pytest + pytest-timeout + pytest-xdist + jsonschema
 ├── logs/                    # 每次运行的 jsonl 日志输出目录(运行时自动生成,已 git 排除)
-├── docs/                    # case 解释(中/英文双语,与 m3_*_tests.py 一一对应)
-│   ├── m3_text_cases.md   / m3_text_cases_en.md    # 文本模态 case 详解
-│   ├── m3_image_cases.md  / m3_image_cases_en.md   # 图像模态 case 详解
-│   └── m3_video_cases.md  / m3_video_cases_en.md   # 视频模态 case 详解
+├── docs/                    # case 解释(中/英文双语,与测试套件一一对应)
+│   ├── m3_text_cases.md   / m3_text_cases_en.md    # M3 文本模态 case 详解
+│   ├── m3_image_cases.md  / m3_image_cases_en.md   # M3 图像模态 case 详解
+│   ├── m3_stream_cases.md / m3_stream_cases_en.md  # M3 流式模态 case 详解
+│   ├── m3_video_cases.md  / m3_video_cases_en.md   # M3 视频模态 case 详解
+│   ├── m4_text_cases.md   / m4_text_cases_en.md    # M4 文本模态 case 详解
+│   ├── m4_image_cases.md  / m4_image_cases_en.md   # M4 图像模态 case 详解
+│   ├── m4_stream_cases.md / m4_stream_cases_en.md  # M4 流式模态 case 详解
+│   └── m4_video_cases.md  / m4_video_cases_en.md   # M4 视频模态 case 详解
 └── fixtures/                # 测试用多媒体素材(总 ~107MB)
     ├── 476117246902419462.mp4    # ~5MB 卡通小马(PONY base64/URL 真实素材 case)
     ├── video_<W>x<H>.mp4         # 5 个固定分辨率(400x300/640x480/1280x720/1920x1080/3840x2160)

@@ -1,6 +1,6 @@
 # M3 视频模态格式校验 case 清单
 
-> 对应文件:`data/m3_api_test/m3_video_tests.py`(同时适用于 `m3_format_check/m3_1_flash_video_test.py` 与 `m3_format_check/m4_video_test.py`)
+> 对应文件:`data/m3_api_test/m3_video_tests.py`
 > 命名规范:`test_<模块编号 2 位>_<模块内顺序编号 2 位>_<场景说明>`
 > 模块数:**15**;case 函数数:**61**;pytest 收集 items 数:**86**
 

@@ -1,8 +1,8 @@
 # M3 图片模态格式校验 case 清单
 
 > 对应文件:`data/m3_api_test/m3_image_tests.py`
-> 模块 14 只适用于 `m3_format_check/m3_1_flash_image_test.py` 与 `m3_format_check/m4_image_test.py`。
-> 场景说明以 `M3.1-Flash:` 开头的行对应 `m3_format_check/m3_1_flash_image_test.py` 与 `m3_format_check/m4_image_test.py`。
+> 模块 14 只适用于 `m3_format_check/m3_1_flash_image_test.py`。
+> 场景说明以 `M3.1-Flash:` 开头的行对应 `m3_format_check/m3_1_flash_image_test.py`。
 > 命名规范:`test_<模块编号 2 位>_<模块内顺序编号 2 位>_<场景说明>`
 > 模块数:**13**;case 函数数:**65**;pytest 收集 items 数:**110**
 
@@ -23,7 +23,7 @@
 | 11 | image_size_limit | 单图大小限 / 请求体限 / size 梯度 | 10 | 14 |
 | 12 | image_count_limit | 多图数量上限(spec 1.3.6: ≤20 张) | 2 | 2 |
 | 13 | base64_compat | Base64 边界容错 | 4 | 4 |
-| 14 | image_usage | 图片 token 计入 prompt_tokens(仅 M3.1-Flash / M4) | 1 | 1 |
+| 14 | image_usage | 图片 token 计入 prompt_tokens(仅 M3.1-Flash) | 1 | 1 |
 | | **合计** | | **65** | **110** |
 
 ---
@@ -132,7 +132,7 @@
 
 ## 11 image_size_limit — 单图大小限 / 请求体限 / size 梯度
 
-⚠️ 契约(2026-06-02):旧 M2 ≤ 10MB;新 M3 ≤ 30MB(对齐 OAI);请求体 ≤ 128 MiB(2026-12 由 64 MiB 上调)。M3.1-Flash / M4 的 11_08 / 11_10 按 128 MiB 上下各取约 1 MiB 构造请求体。
+⚠️ 契约(2026-06-02):旧 M2 ≤ 10MB;新 M3 ≤ 30MB(对齐 OAI);请求体 ≤ 128 MiB(2026-12 由 64 MiB 上调)。M3.1-Flash 的 11_08 / 11_10 按 128 MiB 上下各取约 1 MiB 构造请求体。
 
 | Case ID | 函数名 | 场景说明 | 主要校验点 |
 |:---:|:---|:---|:---|

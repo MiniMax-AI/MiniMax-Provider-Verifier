@@ -1,8 +1,8 @@
 # M3 Image Modality Format Check Case List
 
 > Source file: `data/m3_api_test/m3_image_tests.py`
-> Module 14 applies to `m3_format_check/m3_1_flash_image_test.py` and `m3_format_check/m4_image_test.py` only.
-> Rows whose scenario starts with `M3.1-Flash:` correspond to `m3_format_check/m3_1_flash_image_test.py` and `m3_format_check/m4_image_test.py`.
+> Module 14 applies to `m3_format_check/m3_1_flash_image_test.py` only.
+> Rows whose scenario starts with `M3.1-Flash:` correspond to `m3_format_check/m3_1_flash_image_test.py`.
 > Naming convention: `test_<2-digit module id>_<2-digit in-module sequence>_<scenario description>`
 > Module count: **13**; case function count: **65**; pytest collected items: **110**
 
@@ -23,7 +23,7 @@
 | 11 | image_size_limit | Single-image size cap / request-body cap / size gradient | 10 | 14 |
 | 12 | image_count_limit | Multi-image count upper bound (spec 1.3.6: ≤20) | 2 | 2 |
 | 13 | base64_compat | Base64 boundary tolerance | 4 | 4 |
-| 14 | image_usage | Image tokens counted in prompt_tokens (M3.1-Flash / M4 only) | 1 | 1 |
+| 14 | image_usage | Image tokens counted in prompt_tokens (M3.1-Flash only) | 1 | 1 |
 | | **Total** | | **65** | **110** |
 
 ---
@@ -132,7 +132,7 @@
 
 ## 11 image_size_limit — Single-image size cap / request-body cap / size gradient
 
-⚠️ Contract (2026-06-02): old M2 ≤ 10MB; new M3 ≤ 30MB (aligned with OAI); request body ≤ 128 MiB (raised from 64 MiB in 2026-12). For M3.1-Flash / M4, 11_08 / 11_10 build bodies about 1 MiB above and below 128 MiB.
+⚠️ Contract (2026-06-02): old M2 ≤ 10MB; new M3 ≤ 30MB (aligned with OAI); request body ≤ 128 MiB (raised from 64 MiB in 2026-12). For M3.1-Flash, 11_08 / 11_10 build bodies about 1 MiB above and below 128 MiB.
 
 | Case ID | Function | Scenario | Assertion |
 |:---:|:---|:---|:---|
