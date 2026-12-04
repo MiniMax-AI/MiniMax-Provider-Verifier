@@ -12,7 +12,7 @@ Organized into 14 modules by what they validate:
   08 image_stream_usage    — image + streaming usage chunk
   09 image_param           — image-related params (image_format / detail value validation / usage math / compat)
   10 resolution_tier       — detail tier + max_long_side_pixel + max_total_pixels + aspect ratio
-  11 image_size_limit      — single-image size limit (10MB / 30MB / 64 MiB request-body limit / size gradient)
+  11 image_size_limit      — single-image size limit (10MB / 30MB / 128 MiB request-body limit / size gradient)
   12 image_count_limit     — multi-image count upper bound (spec 1.3.6: 200 images per request, URL form)
   13 base64_compat         — base64 edge-case tolerance (linebreaks / no padding / uppercase MIME / extra data URI params)
   14 image_usage           — image tokens counted in prompt_tokens
@@ -1166,6 +1166,7 @@ class TestImageResolutionTier:
 # ============================================================
 
 MIB = 1024 * 1024
+REQUEST_BODY_LIMIT_MIB = 128
 # Each image stays well under the 10 MiB per-image cap, so only the total request
 # body size decides whether a request is accepted.
 _BODY_IMAGE_RAW_BYTES = 7 * MIB
@@ -1212,12 +1213,12 @@ def request_body_content(target_bytes, text):
 
 
 class TestImageSizeLimit:
-    """Image size limits: legacy M2 10MB regression (URL/base64) / M3 aligned with OAI 30MB / request-body 64MB limit / size gradient.
+    """Image size limits: legacy M2 10MB regression (URL/base64) / M3 aligned with OAI 30MB / request-body 128 MiB limit / size gradient.
 
     Contract notes (2026-06-02):
       - Legacy M2 contract: image ≤ 10MB (11_01~11_04 regression guard)
       - New M3 contract: image ≤ 30MB (11_06 boundary point)
-      - Request body ≤ 64 MiB (11_08 just above the cap, 11_10 just below it)
+      - Request body ≤ 128 MiB (11_08 just above the cap, 11_10 just below it)
     """
 
     @pytest.mark.parametrize("stream", [False, True], ids=["non_stream", "stream"])
@@ -1369,9 +1370,9 @@ class TestImageSizeLimit:
             f"{str(r.get('body'))[:300]}"
         )
 
-    @pytest.mark.timeout(600)
-    def test_11_08_request_body_over_64mb(self):
-        """11_08 — Request body of ~65 MiB, just above the 64 MiB cap → HTTP 200 or 4xx.
+    @pytest.mark.timeout(900)
+    def test_11_08_request_body_over_128mb(self):
+        """11_08 — Request body of ~129 MiB, just above the 128 MiB cap → HTTP 200 or 4xx.
 
         Several real images, each under the 10 MiB per-image cap, so the total body size
         is the only limit in play. Providers enforcing the cap → 4xx (commonly 413);
@@ -1381,11 +1382,12 @@ class TestImageSizeLimit:
         Earlier revisions sent one ~67 MiB PNG, which made the body ~89 MiB once base64
         encoded; that measured behavior far above the cap rather than at it.
         """
-        content, body_bytes = request_body_content(65 * MIB, "How many images are in this message?")
-        assert body_bytes > 64 * MIB, f"11_08 body is {body_bytes} bytes, not above 64 MiB"
-        r = oai_chat({"messages": [{"role": "user", "content": content}], "max_tokens": 256}, timeout=300)
+        limit = REQUEST_BODY_LIMIT_MIB * MIB
+        content, body_bytes = request_body_content(limit + MIB, "How many images are in this message?")
+        assert body_bytes > limit, f"11_08 body is {body_bytes} bytes, not above {REQUEST_BODY_LIMIT_MIB} MiB"
+        r = oai_chat({"messages": [{"role": "user", "content": content}], "max_tokens": 256}, timeout=600)
         assert r["status"] == 200 or 400 <= r["status"] < 500, (
-            f"11_08 request body {body_bytes / MIB:.2f} MiB (>64 MiB) expected 200 or 4xx, "
+            f"11_08 request body {body_bytes / MIB:.2f} MiB (>{REQUEST_BODY_LIMIT_MIB} MiB) expected 200 or 4xx, "
             f"got {r['status']}: {str(r.get('body'))[:300]}"
         )
 
@@ -1418,18 +1420,21 @@ class TestImageSizeLimit:
                 f"{str(r.get('body'))[:300]}"
             )
 
-    @pytest.mark.timeout(600)
-    def test_11_10_request_body_under_64mb(self):
-        """11_10 — Request body of ~63 MiB, just below the 64 MiB cap → HTTP 200.
+    @pytest.mark.timeout(900)
+    def test_11_10_request_body_under_128mb(self):
+        """11_10 — Request body of ~127 MiB, just below the 128 MiB cap → HTTP 200.
 
         Same construction as 11_08 (real images, each under the 10 MiB per-image cap),
         so a request near but within the body cap must be served normally.
         """
-        content, body_bytes = request_body_content(63 * MIB, "How many images are in this message?")
-        assert 62 * MIB < body_bytes < 64 * MIB, f"11_10 body is {body_bytes} bytes, not just below 64 MiB"
-        r = oai_chat({"messages": [{"role": "user", "content": content}], "max_tokens": 256}, timeout=300)
+        limit = REQUEST_BODY_LIMIT_MIB * MIB
+        content, body_bytes = request_body_content(limit - MIB, "How many images are in this message?")
+        assert limit - 2 * MIB < body_bytes < limit, (
+            f"11_10 body is {body_bytes} bytes, not just below {REQUEST_BODY_LIMIT_MIB} MiB"
+        )
+        r = oai_chat({"messages": [{"role": "user", "content": content}], "max_tokens": 256}, timeout=600)
         assert r["status"] == 200, (
-            f"11_10 request body {body_bytes / MIB:.2f} MiB (<64 MiB) expected 200, "
+            f"11_10 request body {body_bytes / MIB:.2f} MiB (<{REQUEST_BODY_LIMIT_MIB} MiB) expected 200, "
             f"got {r['status']}: {str(r.get('body'))[:300]}"
         )
         assert_oai_success(r)
