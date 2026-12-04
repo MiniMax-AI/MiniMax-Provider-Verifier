@@ -420,6 +420,13 @@ class ValidatorRunner:
                             validators_to_run.append(validator_class)
                     else:
                         logger.warning(f"Unknown check_type: {check_type}")
+                # A labelled sample counts toward ToolCalls-Match-Rate's
+                # denominator, so it must also be classified by the tool_calls
+                # validator, whatever extra checks it asks for.
+                if prepared_req.get("raw", {}).get("expected_tool_call") is not None and not any(
+                    isinstance(v, ToolCallsValidator) for v in validators_to_run
+                ):
+                    validators_to_run.append(ToolCallsValidator())
             else:
                 # If no check_type specified, use default validator list
                 validators_to_run = self.validators
