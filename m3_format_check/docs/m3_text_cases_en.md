@@ -1,7 +1,7 @@
 # M3 Text Modality Format Validation Case List
 
 > Corresponds to: `data/m3_api_test/m3_text_tests.py`
-> Rows whose scenario starts with `M3.1-Flash:` correspond to `m3_format_check/m3_1_flash_text_test.py`; all other rows correspond to the file above.
+> Rows whose scenario starts with `M3.1-Flash:` correspond to `m3_format_check/m3_1_flash_text_test.py` and `m3_format_check/m4_text_test.py` (rows starting with `M4:` apply to `m3_format_check/m4_text_test.py` only); all other rows correspond to the file above.
 > The strict assertions used by `M3.1-Flash:` rows (`helpers.py`) check every rule on one response and report all violations together:
 > - `assert_chat_completion_strict`: one JSON object with `object=chat.completion` and an integer `created`; a non-empty `choices` list with distinct integer `index` values; the assistant message `content` is a string or null (an omitted `content` key is read as null); a known `finish_reason`; `tool_calls` absent / null or a non-empty list whose items carry `id` / `type=function` / `function{name, arguments: string}` (an integer `index` is allowed, other extra keys are not judged) with distinct ids; consistent usage arithmetic.
 > - The stream counterpart `assert_sse_stream_strict` is described in `m3_stream_cases_en.md`.
@@ -96,8 +96,11 @@
 | 06_07 | `test_06_07_max_tokens_zero` | max_tokens=0 (illegal) | 200/400/422 all tolerated |
 | 06_08 | `test_06_08_max_tokens_negative` | max_tokens=-1 (illegal) | 400/422 rejected (200 → fail) |
 | 06_09 | `test_06_09_max_tokens_at_512k` | max_tokens ∈ {512000, 524288} | HTTP 200 |
+| 06_09 | `test_06_09_max_tokens_at_256k` | M4: max_tokens ∈ {256000, 262144} (MiniMax-M4 256K output cap) | HTTP 200 |
 | 06_10 | `test_06_10_max_tokens_above_512k` | max_tokens ∈ {524289, 1000000} | 200/400/422 all tolerated (strict providers reject, lenient providers accept and truncate) |
+| 06_10 | `test_06_10_max_tokens_above_256k` | M4: max_tokens ∈ {262145, 1000000} (above MiniMax-M4 256K cap) | 200/400/422 all tolerated (strict deployments reject, lenient deployments accept and truncate) |
 | 06_11 | `test_06_11_max_completion_tokens_at_512k` | max_completion_tokens=524288 | 200 or 400 |
+| 06_11 | `test_06_11_max_completion_tokens_at_256k` | M4: max_completion_tokens=262144 | 200 or 400 |
 | 06_14 | `test_06_14_legacy_max_tokens` | M3.1-Flash: Legacy `max_tokens=64` | `assert_oai_success` |
 
 ## 07 message_format — Message content/role format & edge cases
@@ -299,7 +302,7 @@
 
 ## 27 passthrough_params — user
 
-> Applies to `m3_format_check/m3_1_flash_text_test.py` only.
+> Applies to `m3_format_check/m3_1_flash_text_test.py` and `m3_format_check/m4_text_test.py` only.
 
 | Case ID | Function Name | Scene Description | Key Assertions |
 |:---:|:---|:---|:---|
@@ -308,7 +311,7 @@
 
 ## 29 combined_request — common request fields sent together
 
-> Applies only to `m3_format_check/m3_1_flash_text_test.py`.
+> Applies only to `m3_format_check/m3_1_flash_text_test.py` and `m3_format_check/m4_text_test.py`.
 
 | Case ID | Function | Scenario | Key Assertions |
 |:---:|:---|:---|:---|

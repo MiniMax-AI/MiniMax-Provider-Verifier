@@ -1,6 +1,6 @@
 # M3 Video Modality Format Validation Case List
 
-> Corresponds to: `data/m3_api_test/m3_video_tests.py`
+> Corresponds to: `data/m3_api_test/m3_video_tests.py` (also applies to `m3_format_check/m3_1_flash_video_test.py` and `m3_format_check/m4_video_test.py`)
 > Naming convention: `test_<2-digit module id>_<2-digit intra-module seq>_<scene>`
 > Modules: **15**; Test functions: **61**; Pytest collected items: **86**
 
