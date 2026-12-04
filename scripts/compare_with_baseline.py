@@ -82,9 +82,9 @@ def calculate_metrics_from_summary(data: Dict) -> Dict:
     """Calculate metrics from summary data"""
     metrics = {}
     
-    all_count = data.get('all_count', 0)
+    query_count = data.get('query_count', data.get('all_count', 0))
     success_count = data.get('success_count', 0)
-    metrics['Query-Success-Rate'] = success_count / all_count if all_count > 0 else 0
+    metrics['Query-Success-Rate'] = success_count / query_count if query_count > 0 else 0
     
     tool_calls_finish_tool_calls = data.get('tool_calls_finish_tool_calls', 0)
     stop_finish_stop = data.get('stop_finish_stop', 0)
