@@ -341,6 +341,14 @@ class ValidatorRunner:
                 if hasattr(choice, 'finish_reason') and choice.finish_reason:
                     finish_reason = choice.finish_reason
 
+            if finish_reason is None:
+                # Keep it unset, like the non-stream path: a stream without a
+                # finish chunk was cut short and must not be scored as "stop".
+                logger.warning(
+                    f"Stream {request_id!r} ended without a finish_reason; "
+                    "recording finish_reason=None"
+                )
+
             response = {
                 "id": request_id,
                 "object": "chat.completion",
@@ -357,7 +365,7 @@ class ValidatorRunner:
                                 list(tool_calls.values()) if tool_calls else None
                             ),
                         },
-                        "finish_reason": finish_reason or "stop",
+                        "finish_reason": finish_reason,
                     }
                 ],
                 "usage": usage,
