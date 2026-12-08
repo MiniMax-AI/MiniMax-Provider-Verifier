@@ -79,13 +79,21 @@ class ToolCallsValidator(BaseValidator):
         if status != "success" or not response or "choices" not in response:
             return result
 
-        choice = response["choices"][0] if response["choices"] else {}
+        choice = (response["choices"][0] if response["choices"] else None) or {}
         finish_reason = choice.get("finish_reason")
         result["tool_calls_finish_reason"] = finish_reason
 
         if finish_reason == "tool_calls":
-            tools = request.get("tools", [])
-            tool_calls = choice.get("message", {}).get("tool_calls", [])
+            tools = request.get("tools") or []
+            # The key is always present after model_dump() (and in the stream
+            # path) and is None when the provider sent no calls. Treat None, a
+            # missing message or a non-list value as "no tool calls" so the
+            # sample is scored as an invalid tool-call finish instead of
+            # raising and dropping out of the summary.
+            message = choice.get("message") or {}
+            tool_calls = message.get("tool_calls")
+            if not isinstance(tool_calls, list):
+                tool_calls = []
             result["tool_calls_count"] = len(tool_calls)
 
             if tool_calls:
