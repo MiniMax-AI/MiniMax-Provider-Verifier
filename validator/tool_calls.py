@@ -11,6 +11,9 @@ _COMMON_COMMANDS = [
     "pip ",
 ]
 
+# Schema used for tools that declare no `parameters`: arguments must be a JSON object.
+_NO_PARAMETERS_SCHEMA = {"type": "object", "properties": {}}
+
 
 def _is_shell_c_invocation(cmd: list) -> bool:
     """Check if cmd is a shell -c invocation (e.g. bash -lc '...', sh -c '...')."""
@@ -167,17 +170,21 @@ class ToolCallsValidator(BaseValidator):
         """Validate tool call arguments against schema."""
         try:
             tool_name = tool_call["function"]["name"]
-            schema = next(
+            tool_def = next(
                 (
-                    t["function"]["parameters"]
+                    t["function"]
                     for t in tools
-                    if t["function"]["name"] == tool_name
+                    if (t.get("function") or {}).get("name") == tool_name
                 ),
                 None,
             )
-            if not schema:
+            if tool_def is None:
                 print(f"No schema for tool {tool_name}")
                 return False
+            # `parameters` is optional in the OpenAI tools format: omitting it
+            # (or sending an empty/null schema) declares a function that takes
+            # no arguments. The call must still carry a JSON object.
+            schema = tool_def.get("parameters") or _NO_PARAMETERS_SCHEMA
             args = tool_call["function"]["arguments"]
             if isinstance(args, str):
                 args = json.loads(args)
