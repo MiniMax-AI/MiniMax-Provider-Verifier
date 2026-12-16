@@ -2,7 +2,7 @@
 
 > 对应文件：`m3_format_check/m3_stream_tests.py`
 > `02_09`、`02_10`、`02_11` 同样适用于 `m3_format_check/m3_1_flash_stream_test.py`。
-> `02_12`、`02_14`、`02_20`、`02_21`、`02_22`、`02_23`、`02_24` 只适用于 `m3_format_check/m3_1_flash_stream_test.py`。
+> `02_12`、`02_14`、`02_20`、`02_21`、`02_22`、`02_23`、`02_24`、`02_25` 只适用于 `m3_format_check/m3_1_flash_stream_test.py`。
 
 ## 测试范围
 
@@ -65,6 +65,7 @@
 | 02_22 | `test_02_22_gzip_request_body_long_agent_context` | 约 420 KB 的 agent 请求（tools + 4 段 `read_file` 工具结果）以明文和 gzip 分别发送，判定同 `02_21`。压缩比高，覆盖服务端对解压比例或解压后大小的限制 | 独立请求编码校验，不属于分包质量规则 |
 | 02_23 | `test_02_23_gzip_request_body_large_image` | 约 9 MB PNG 的 base64 图片以明文和 gzip 分别发送，判定同 `02_21`。压缩后仍约 9 MB，覆盖请求体大小限制，不应返回 413 | 独立请求编码校验，不属于分包质量规则 |
 | 02_24 | `test_02_24_truncated_gzip_request_body_rejected` | 发送截断一半的 gzip 请求体（`Content-Encoding: gzip`，经 `oai_chat_verbatim(..., body=..., headers=...)`）；必须返回 4xx，不能是 5xx 或 200 | 独立请求编码校验，不属于分包质量规则 |
+| 02_25 | `test_02_25_response_header_model_version[non_stream\|stream]` | 非流式和流式请求各发一次，检查响应头必须包含 `X-Model-Version`（头名大小写不敏感），且值匹配 `MiniMaxAI/MiniMax-M4-*`（非空后缀） | 独立响应头校验，不属于分包质量规则 |
 | 01_01 | `01_01_essay_500_chars` | 直接返回约 500 字中文作文，默认执行 5 次 | 合并 5 次 `content` 分包后判定 |
 | 01_02 | `01_02_structured_json_1k` | 返回不少于 1KB 的结构化 JSON，默认执行 5 次 | 合并 5 次 `content` 分包后判定 |
 | 01_03 | `01_03_tool_content_string_500_chars` | 调用仅有 `content: string` 参数的 `save_content`，保存约 500 字作文 | `arguments` 分包 |

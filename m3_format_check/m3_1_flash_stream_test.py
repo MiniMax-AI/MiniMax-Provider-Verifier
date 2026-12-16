@@ -12,6 +12,7 @@ import gzip
 import json
 import math
 import os
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -25,6 +26,7 @@ from helpers import (
     WEATHER_TOOL_OAI,
     assert_chat_completion_strict,
     assert_oai_stream_success,
+    assert_oai_success,
     assert_sse_stream_strict,
     assert_stream_usage_only_in_last_chunk,
     get_tool_calls,
@@ -1200,6 +1202,46 @@ class TestGzipRequestBody:
             f"02_24 trace_id={result.get('trace_id')}: a truncated gzip body should be rejected "
             f"with a 4xx error, got HTTP {result['status']}: {str(result.get('body'))[:300]}"
         )
+
+
+MODEL_VERSION_HEADER = "X-Model-Version"
+MODEL_VERSION_PATTERN = re.compile(r"^MiniMaxAI/MiniMax-M4-.+$")
+
+
+def _assert_model_version_header(result: dict[str, Any], case_id: str) -> None:
+    """Assert response carries X-Model-Version matching MiniMaxAI/MiniMax-M4-*."""
+    headers = {
+        str(k).lower(): v
+        for k, v in (result.get("response_headers") or {}).items()
+    }
+    context = f"{case_id} trace_id={result.get('trace_id')}"
+    assert MODEL_VERSION_HEADER.lower() in headers, (
+        f"{context}: missing required response header {MODEL_VERSION_HEADER!r}; "
+        f"received headers={sorted(headers)}"
+    )
+    raw_value = headers[MODEL_VERSION_HEADER.lower()]
+    value = raw_value.strip() if isinstance(raw_value, str) else ""
+    assert MODEL_VERSION_PATTERN.fullmatch(value), (
+        f"{context}: response header {MODEL_VERSION_HEADER!r} must match "
+        f"'MiniMaxAI/MiniMax-M4-*' (non-empty suffix), got {raw_value!r}"
+    )
+
+
+class TestResponseHeaders:
+    """Response header checks."""
+
+    @pytest.mark.parametrize("stream", [False, True], ids=["non_stream", "stream"])
+    def test_02_25_response_header_model_version(self, stream: bool):
+        """Response must carry X-Model-Version matching MiniMaxAI/MiniMax-M4-*."""
+        result = oai_chat(
+            {"messages": oai_simple_messages("Reply only with: hello")},
+            stream=stream,
+        )
+        if stream:
+            assert_oai_stream_success(result)
+        else:
+            assert_oai_success(result)
+        _assert_model_version_header(result, f"02_25 stream={stream}")
 
 
 class TestContentStreamPacketLengthDistribution:

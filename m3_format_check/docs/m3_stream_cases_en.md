@@ -2,7 +2,7 @@
 
 > Corresponding file: `m3_format_check/m3_stream_tests.py`
 > Cases `02_09`, `02_10`, and `02_11` also apply to `m3_format_check/m3_1_flash_stream_test.py`.
-> Cases `02_12`, `02_14`, `02_20`, `02_21`, `02_22`, `02_23` and `02_24` apply to `m3_format_check/m3_1_flash_stream_test.py` only.
+> Cases `02_12`, `02_14`, `02_20`, `02_21`, `02_22`, `02_23`, `02_24` and `02_25` apply to `m3_format_check/m3_1_flash_stream_test.py` only.
 
 ## Scope
 
@@ -65,6 +65,7 @@ A target field with no non-empty fragments is an immediate `FAIL`. The decision 
 | 02_22 | `test_02_22_gzip_request_body_long_agent_context` | A ~420 KB agent request (tools plus four `read_file` tool results) sent uncompressed and gzip-compressed, judged like `02_21`. Highly compressible, covering limits on the decompression ratio or decoded size | Independent request-encoding check; not part of packet-quality rules |
 | 02_23 | `test_02_23_gzip_request_body_large_image` | A ~9 MB base64 PNG sent uncompressed and gzip-compressed, judged like `02_21`. Still ~9 MB after compression, covering request-size limits; must not return 413 | Independent request-encoding check; not part of packet-quality rules |
 | 02_24 | `test_02_24_truncated_gzip_request_body_rejected` | Send a gzip body truncated to half its length (`Content-Encoding: gzip`, via `oai_chat_verbatim(..., body=..., headers=...)`); it must be rejected with a 4xx error, not a 5xx or a 200 | Independent request-encoding check; not part of packet-quality rules |
+| 02_25 | `test_02_25_response_header_model_version[non_stream\|stream]` | Send both non-stream and stream requests and assert the response includes `X-Model-Version` (case-insensitive header name) with a value matching `MiniMaxAI/MiniMax-M4-*` (non-empty suffix) | Independent response-header check; not part of packet-quality rules |
 | 01_01 | `01_01_essay_500_chars` | Return an approximately 500-character Chinese essay five times | Merged `content` fragments from all five runs |
 | 01_02 | `01_02_structured_json_1k` | Return at least 1KB of structured JSON five times | Merged `content` fragments from all five runs |
 | 01_03 | `01_03_tool_content_string_500_chars` | Save an approximately 500-character essay through `save_content(content: string)` | `arguments` fragments |
