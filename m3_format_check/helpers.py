@@ -1441,64 +1441,66 @@ def get_tool_calls(result: dict) -> list:
     return parsed
 
 
+def _is_json_number(v) -> bool:
+    """int/float but not bool: JSON booleans are not numbers, even though bool subclasses int."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _json_equal(a, b) -> bool:
+    """Equality with JSON semantics: 1 == 1.0, but true != 1 and false != 0 (also inside lists/objects)."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return isinstance(a, bool) and isinstance(b, bool) and a == b
+    if _is_json_number(a) and _is_json_number(b):
+        return a == b
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_json_equal(x, y) for x, y in zip(a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_json_equal(a[k], b[k]) for k in a)
+    return type(a) is type(b) and a == b
+
+
 def _value_loosely_equal(actual, expected) -> bool:
     """Loose match for field values:
     - Strings: case-insensitive + strip leading/trailing spaces + tolerate containment (actual contains expected or vice versa)
-    - Numeric types are interchangeable (int/float)
-    - bool/list/dict require strict equality
+    - Numeric types are interchangeable (int/float); a bool never matches a number
+    - bool/list/dict require strict (JSON) equality
     Used for scenarios where the prompt says 'Beijing' but the model may return '北京'/'beijing'/'Beijing, China'.
     """
     if expected is None:
         return actual is None
-    if isinstance(expected, bool):  # bool must be checked before int (True is an int)
-        return actual == expected
-    if isinstance(expected, (int, float)) and isinstance(actual, (int, float)):
+    if isinstance(expected, bool) or isinstance(actual, bool):  # bool must be checked before int (True is an int)
+        return _json_equal(actual, expected)
+    if _is_json_number(expected) and _is_json_number(actual):
         return abs(actual - expected) < 1e-9
     if isinstance(expected, str) and isinstance(actual, str):
         a = actual.strip().lower()
         e = expected.strip().lower()
         return a == e or e in a or a in e
-    if isinstance(expected, list) and isinstance(actual, list):
-        return actual == expected
-    if isinstance(expected, dict) and isinstance(actual, dict):
-        return actual == expected
-    return actual == expected
+    return _json_equal(actual, expected)
+
+
+# JSON Schema type name -> predicate. bool is excluded from integer/number because
+# Python's bool subclasses int; an integer is any number with a zero fractional part.
+_JSON_TYPE_CHECKS = {
+    "string": lambda v: isinstance(v, str),
+    "integer": lambda v: _is_json_number(v) and float(v).is_integer(),
+    "number": _is_json_number,
+    "boolean": lambda v: isinstance(v, bool),
+    "array": lambda v: isinstance(v, list),
+    "object": lambda v: isinstance(v, dict),
+    "null": lambda v: v is None,
+}
 
 
 def _expected_types_for(param_schema: dict) -> tuple:
-    """Map JSON Schema type into a tuple of Python types, for use with isinstance.
+    """Known JSON Schema type names declared by the schema, as a tuple; () means no type constraint.
     Supports a single type string or an array of types (spec 1.8.1 recommends type:["string","number",...])
     """
     type_field = param_schema.get("type")
     if not type_field:
-        return (object,)  # No type constraint, allow any type
-    if isinstance(type_field, str):
-        types = [type_field]
-    else:
-        types = list(type_field)
-    py_types = []
-    for t in types:
-        if t == "string":
-            py_types.append(str)
-        elif t == "integer":
-            py_types.append(int)
-        elif t == "number":
-            py_types.append((int, float))
-        elif t == "boolean":
-            py_types.append(bool)
-        elif t == "array":
-            py_types.append(list)
-        elif t == "object":
-            py_types.append(dict)
-        elif t == "null":
-            py_types.append(type(None))
-    flat = []
-    for x in py_types:
-        if isinstance(x, tuple):
-            flat.extend(x)
-        else:
-            flat.append(x)
-    return tuple(flat) if flat else (object,)
+        return ()  # No type constraint, allow any type
+    types = [type_field] if isinstance(type_field, str) else list(type_field)
+    return tuple(t for t in types if t in _JSON_TYPE_CHECKS)
 
 
 def _validate_schema(args, schema: dict, path: str, msg: str):
@@ -1518,23 +1520,23 @@ def _validate_schema(args, schema: dict, path: str, msg: str):
     """
     # 1. type
     expected_types = _expected_types_for(schema)
-    if expected_types != (object,):
-        assert isinstance(args, expected_types), (
+    if expected_types:
+        assert any(_JSON_TYPE_CHECKS[t](args) for t in expected_types), (
             f"{msg}: {path} type mismatch.\n"
-            f"  expected types={[t.__name__ for t in expected_types]}  "
+            f"  expected types={list(expected_types)}  "
             f"actual={type(args).__name__} value={args!r}"
         )
 
     # 2. enum
     if "enum" in schema:
         allowed = schema["enum"]
-        assert args in allowed, (
+        assert any(_json_equal(args, a) for a in allowed), (
             f"{msg}: {path} value not in enum.\n"
             f"  enum={allowed}  actual={args!r}"
         )
 
     # 3. number/integer range
-    if isinstance(args, (int, float)) and not isinstance(args, bool):
+    if _is_json_number(args):
         if "minimum" in schema:
             assert args >= schema["minimum"], (
                 f"{msg}: {path}={args} below minimum {schema['minimum']}"
