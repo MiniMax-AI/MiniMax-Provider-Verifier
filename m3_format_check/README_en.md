@@ -17,10 +17,15 @@ m3_format_check/
 ├── pytest.ini               # python_files=m3_*_tests.py / timeout=1800s
 ├── requirements.txt         # httpx + pytest + pytest-timeout + pytest-xdist + jsonschema
 ├── logs/                    # Per-run jsonl output (auto-created, git-ignored)
-├── docs/                    # Per-case explanations (bilingual zh/en, one-to-one with m3_*_tests.py)
-│   ├── m3_text_cases.md   / m3_text_cases_en.md    # Text modality case reference
-│   ├── m3_image_cases.md  / m3_image_cases_en.md   # Image modality case reference
-│   └── m3_video_cases.md  / m3_video_cases_en.md   # Video modality case reference
+├── docs/                    # Per-case explanations (bilingual zh/en, matching the test suites)
+│   ├── m3_text_cases.md   / m3_text_cases_en.md    # M3 text modality case reference
+│   ├── m3_image_cases.md  / m3_image_cases_en.md   # M3 image modality case reference
+│   ├── m3_stream_cases.md / m3_stream_cases_en.md  # M3 streaming modality case reference
+│   ├── m3_video_cases.md  / m3_video_cases_en.md   # M3 video modality case reference
+│   ├── m4_text_cases.md   / m4_text_cases_en.md    # M4 text modality case reference
+│   ├── m4_image_cases.md  / m4_image_cases_en.md   # M4 image modality case reference
+│   ├── m4_stream_cases.md / m4_stream_cases_en.md  # M4 streaming modality case reference
+│   └── m4_video_cases.md  / m4_video_cases_en.md   # M4 video modality case reference
 └── fixtures/                # Test media assets (~107MB total)
     ├── 476117246902419462.mp4    # ~5MB cartoon pony clip (PONY base64/URL real-asset cases)
     ├── video_<W>x<H>.mp4         # 5 fixed resolutions (400x300/640x480/1280x720/1920x1080/3840x2160)
@@ -70,8 +75,9 @@ pytest
 pytest m3_text_tests.py
 pytest m3_image_tests.py
 pytest m3_video_tests.py
-# The M3.1-Flash text suite is not collected by default (pytest.ini only collects m3_*_tests.py), so name it explicitly
+# The M3.1-Flash / M4 suites are not collected by default (pytest.ini only collects m3_*_tests.py), so name them explicitly
 pytest m3_1_flash_text_test.py
+M3_MODEL=MiniMax-M4 pytest m4_text_test.py
 
 # 3c. Parallelize within a modality via pytest-xdist
 pytest m3_text_tests.py -n 8
@@ -80,10 +86,11 @@ pytest m3_text_tests.py -n 8
 pytest m3_image_tests.py::TestImageBase64::test_01_01_base64_image -v
 ```
 
-**Probabilistic cases (M3.1-Flash suites):** cases that assert model output or behaviour (counting, image content, tool use, thinking, cache hits) carry the `probabilistic` marker and vary between runs. Format runs deselect them:
+**Probabilistic cases (M3.1-Flash / M4 suites):** cases that assert model output or behaviour (counting, image content, tool use, thinking, cache hits) carry the `probabilistic` marker and vary between runs. Format runs deselect them:
 
 ```bash
 pytest m3_1_flash_text_test.py m3_1_flash_stream_test.py m3_1_flash_image_test.py m3_1_flash_reasoning_effort_tests.py -m "not probabilistic"
+M3_MODEL=MiniMax-M4 pytest m4_text_test.py m4_stream_test.py m4_image_test.py m4_reasoning_effort_tests.py -m "not probabilistic"
 ```
 
 Currently marked: text 10_04, 14_06, 14_07, 14_08, 16_11; image 03_01, 07_04, 11_04, `test_12_01_count_at_max_acknowledged`, `test_12_02_count_over_max_acknowledged`; reasoning_effort `test_01_01_valid_effort_thinking`, `test_01_09_effort_with_image_thinking`.
