@@ -482,20 +482,21 @@ class ValidatorRunner:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
         # Compute summary
-        self.compute_summary()
+        self.compute_summary(len(all_requests))
         with megfile.smart_open(self.summary_file, "w", encoding="utf-8") as f:
             json.dump(self.summary, f, ensure_ascii=False, indent=4)
 
         logger.info(f"Results saved to {self.output_file}")
         logger.info(f"Summary saved to {self.summary_file}")
 
-    def compute_summary(self):
+    def compute_summary(self, query_count: int):
         """Compute summary from all results using all validators."""
         summary = {
             "model": self.model,
             "success_count": 0,
             "failure_count": 0,
             "all_count": self.all_request_count,
+            "query_count": query_count,
         }
         
         # Basic statistics
@@ -551,9 +552,9 @@ class ValidatorRunner:
         except Exception as e:
             logger.error(f"Failed to compute summary for error_only_reasoning: {e}")
         
-        # Compute stability metric: success rate
-        if summary["all_count"] > 0:
-            summary["success_rate"] = round(summary["success_count"] / summary["all_count"], 2)
+        # Query success rate counts each loaded query once, even after retries.
+        if query_count > 0:
+            summary["success_rate"] = round(summary["success_count"] / query_count, 2)
         else:
             summary["success_rate"] = 0.0
         
