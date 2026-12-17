@@ -656,8 +656,7 @@ async def main():
         try:
             extra_body = json.loads(args.extra_body)
         except json.JSONDecodeError as e:
-            logger.error(f"Invalid JSON for --extra-body: {e}")
-            return
+            parser.error(f"Invalid JSON for --extra-body: {e.msg}")
 
     # M3 models need a generous max_tokens — defaults around 2048 cause
     # `finish_reason=length` truncation that silently tanks ToolCalls-Match-Rate.
