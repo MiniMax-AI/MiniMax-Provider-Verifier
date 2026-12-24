@@ -2579,6 +2579,7 @@ class TestToolCallCombo:
         "type": "object", "properties": {"tokyo_celsius": {"type": "integer"}, "beijing_celsius": {"type": "integer"}},
         "required": ["tokyo_celsius", "beijing_celsius"]})
 
+    @pytest.mark.probabilistic
     @pytest.mark.parametrize("stream", [False, True], ids=["non_stream", "stream"])
     @pytest.mark.parametrize("reverse", [False, True], ids=["ordered", "reversed"])
     def test_15_14_tool_results_matched_by_id(self, reverse, stream):
