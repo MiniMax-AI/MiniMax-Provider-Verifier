@@ -330,8 +330,7 @@ async def main():
             extra_body = json.loads(args.extra_body)
             logger.info(f"Using extra_body: {extra_body}")
         except json.JSONDecodeError as e:
-            logger.error(f"Invalid JSON for --extra-body: {e}")
-            return
+            parser.error(f"Invalid JSON for --extra-body: {e.msg}")
     
     await batch_verify_providers(
         provider_file=args.provider_file,
