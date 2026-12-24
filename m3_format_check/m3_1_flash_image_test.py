@@ -919,32 +919,33 @@ class TestImageResolutionTier:
     # -------------------- 10_07: detail omitted vs explicit default equivalence --------------------
 
     def test_10_07_detail_default_when_omitted(self):
-        """10_07 — 5000x3000 PNG (long side above every tier), omitting detail / explicit
-        detail="default" → both HTTP 200 with equal prompt_tokens, so an omitted detail is
-        default. On a token mismatch both requests are sent once more and any equal pair passes."""
+        """10_07 — Compare positive prompt token counts within each pair, retrying one mismatch."""
         img = make_png_base64(5000, 3000)
-        prompt_text = "What color?"
-        omitted = {"messages": [{"role": "user", "content": [
-            {"type": "image_url", "image_url": {"url": img}},
-            {"type": "text", "text": prompt_text},
-        ]}]}
-        explicit = {"messages": [{"role": "user", "content": [
-            {"type": "image_url", "image_url": {"url": img, "detail": "default"}},
-            {"type": "text", "text": prompt_text},
-        ]}]}
+        pairs = []
+        for attempt in (1, 2):
+            pair = {}
+            for label, options in (("omitted", {}), ("explicit", {"detail": "default"})):
+                result = oai_chat({"messages": [{"role": "user", "content": [
+                    {"type": "image_url", "image_url": {"url": img, **options}},
+                    {"type": "text", "text": "What color?"},
+                ]}]})
+                trace = result.get("trace_id")
+                msg = f"10_07 attempt={attempt} {label} trace_id={trace}"
+                assert result["status"] == 200, f"{msg}: HTTP={result['status']}"
+                body = result.get("body")
+                usage = body.get("usage") if isinstance(body, dict) else None
+                count = usage.get("prompt_tokens") if isinstance(usage, dict) else None
+                assert type(count) is int and count > 0, (
+                    f"{msg}: missing or invalid usage.prompt_tokens, expected a positive "
+                    f"integer, got {count!r}. Previous pairs: {pairs}"
+                )
+                assert_oai_success(result)
+                pair[label] = {"prompt_tokens": count, "trace_id": trace}
 
-        tokens = {"omitted": [], "explicit": []}
-        for attempt in range(2):
-            r1 = oai_chat(json.loads(json.dumps(omitted)))
-            r2 = oai_chat(json.loads(json.dumps(explicit)))
-            assert r1["status"] == 200, f"10_07 omitted HTTP={r1['status']} trace_id={r1.get('trace_id')}"
-            assert_oai_success(r1)
-            assert r2["status"] == 200, f"10_07 explicit HTTP={r2['status']} trace_id={r2.get('trace_id')}"
-            tokens["omitted"].append(_get_prompt_tokens(r1))
-            tokens["explicit"].append(_get_prompt_tokens(r2))
-            if set(tokens["omitted"]) & set(tokens["explicit"]):
+            if pair["omitted"]["prompt_tokens"] == pair["explicit"]["prompt_tokens"]:
                 return
-        pytest.fail(f"10_07 omitted detail should cost the same as detail=default, prompt_tokens {tokens}")
+            pairs.append(pair)
+        pytest.fail(f"10_07 prompt_tokens differ within both omitted/default pairs: {pairs}")
 
     # -------------------- 10_08: max_total_pixels exceeded / boundary --------------------
 
