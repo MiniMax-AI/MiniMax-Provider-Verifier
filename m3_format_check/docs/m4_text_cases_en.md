@@ -95,7 +95,7 @@
 | 06_06 | `test_06_06_max_tokens_1_timeout` | max_tokens=1 extreme | 200 or 408 (BUG-4) |
 | 06_07 | `test_06_07_max_tokens_zero` | max_tokens=0 (illegal) | 200/400/422 all tolerated |
 | 06_08 | `test_06_08_max_tokens_negative` | max_tokens=-1 (illegal) | 400/422 rejected (200 → fail) |
-| 06_09 | `test_06_09_max_tokens_at_256k` | max_tokens ∈ {256000, 262144} (MiniMax-M4 256K output cap) | HTTP 200 |
+| 06_09 | `test_06_09_max_tokens_at_256k` | max_tokens ∈ {256000, 262144} (MiniMax-M4 256K output cap) | HTTP 200, trace ID, no API error and a valid ChatCompletion including assistant message, finish reason and usage |
 | 06_10 | `test_06_10_max_tokens_above_256k` | max_tokens ∈ {262145, 1000000} (above MiniMax-M4 256K cap) | 200/400/422 all tolerated (strict deployments reject, lenient deployments accept and truncate) |
 | 06_11 | `test_06_11_max_completion_tokens_at_256k` | max_completion_tokens=262144 | 200 or 400 |
 | 06_14 | `test_06_14_legacy_max_tokens` | M4: Legacy `max_tokens=64` | `assert_oai_success` |
@@ -260,7 +260,7 @@
 |:---:|:---|:---|:---|
 | 17_01 | `test_17_01_long_conversation_20_rounds` | 20 rounds / 40 messages | HTTP 200 |
 | 17_02 | `test_17_02_long_system_10k` | ~10K tokens long system | HTTP 200 |
-| 17_03 | `test_17_03_long_input_512k` | Synthetic system, ctx_tokens ∈ {512000, 524288} (covers both decimal 512k and binary 512×1024 readings), max_tokens=16 | HTTP 200 (provider must honor advertised 512k window) |
+| 17_03 | `test_17_03_long_input_512k` | Synthetic input targeting at least 512000 or 524288 tokens, max_tokens=16. [MiniMax-M4 supports 1,000,000 input and output tokens combined](https://platform.minimax.io/docs/api-reference/api-overview). | HTTP 200 and integer `ctx_tokens ≤ usage.prompt_tokens ≤ 999984` from the response body or final stream chunk |
 | 17_04 | `test_17_04_real_text_512k_xiyouji` | Full 西遊記 (~553k tokens, exceeds 512k boundary) as system, ask for protagonist name; max_tokens=4096 | HTTP 200 ≤ status < 500 (no 5xx); **only when 200**, content/reasoning must contain a canonical protagonist name (孙悟空 / 唐僧 / 三藏 / 玄奘 / etc.) |
 | 17_05 | `test_17_05_xiyouji_below_524288_tokens` | First 624,000 chars of 西遊記 (≈523.5K tokens, leaving room for a 512-token completion budget) as system, ask for protagonist name; max_tokens=512 | Strict HTTP 200 + canonical protagonist name match |
 | 17_06 | `test_17_06_real_text_1m_xiyouji` | Journey-to-the-West text around 1.1M tokens, above the 1M boundary; thinking disabled, max_tokens=512 | HTTP 200 or explicit 4xx, never 5xx; on 200, canonical protagonist hit |
@@ -327,7 +327,7 @@ Functions decorated with `@pytest.mark.parametrize("stream", [False, True], ids=
 |:---|:---|
 | `stream ∈ {non_stream, stream}` | 07_01 / 07_02 / 07_03 / 07_04 / 07_05 / 07_06 / 09_03 / 11_01 / 11_02 / 11_03 / 11_04 / 14_06 / 15_01 / 15_02 / 15_03 / 15_04 / 15_05 / 16_02 / 16_03 / 16_05 / 16_06 / 16_08 / 16_09 / 16_10 / 16_11 / 16_12 / 16_13 / 17_01 / 17_02 / 17_04 / 17_05 / 17_06 / 17_07 / 18_01 |
 | `ctx_tokens ∈ {512000, 524288} × stream ∈ {non_stream, stream}` | 17_03 |
-| `mt ∈ {512000, 524288}` | 06_09 |
-| `mt ∈ {524289, 1000000}` | 06_10 |
+| `mt ∈ {256000, 262144}` | 06_09 |
+| `mt ∈ {262145, 1000000}` | 06_10 |
 
 Total items = 117 functions - 34 two-value `stream` functions - 1 `ctx_tokens × stream` function - 2 two-value `mt` functions + 34×2 + 1×4 + 2×2 = **156**.

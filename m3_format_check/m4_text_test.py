@@ -482,7 +482,7 @@ class TestMaxTokens:
         """max_tokens at the 256*1000 / 256*1024 boundary (the two common '256k' interpretations).
 
         MiniMax-M4 supports up to 262144 output tokens, so both boundary values
-        must be accepted with HTTP 200.
+        must return a successful ChatCompletion with HTTP 200.
         """
         r = oai_chat({
             "messages": oai_simple_messages("Reply with the word OK only"),
@@ -494,6 +494,14 @@ class TestMaxTokens:
         assert r["status"] == 200, (
             f"max_tokens={mt} expected 200, got {r['status']} trace={r.get('trace_id')}"
         )
+        msg = f"06_09 max_tokens={mt} trace_id={r['trace_id']}"
+        body = r.get("body")
+        assert isinstance(body, dict), f"{msg}: expected a JSON object"
+        assert body.get("error") is None, f"{msg}: API error: {body['error']!r}"
+        base_resp = body.get("base_resp")
+        if isinstance(base_resp, dict):
+            assert base_resp.get("status_code", 0) == 0, f"{msg}: API error: {base_resp!r}"
+        assert_chat_completion_strict(r, msg=msg)
 
     @pytest.mark.parametrize("mt", [262145, 1000000])
     def test_06_10_max_tokens_above_256k(self, mt):
@@ -2891,25 +2899,33 @@ class TestParamStress:
     @pytest.mark.parametrize("ctx_tokens", [512000, 524288], ids=["512000", "524288"])
     @pytest.mark.parametrize("stream", [False, True], ids=["non_stream", "stream"])
     def test_17_03_long_input_512k(self, stream, ctx_tokens):
-        """Long input context ~512k tokens (M3 advertised 512k context window).
+        """Exercise two minimum input sizes inside MiniMax-M4's 1M total context.
 
-        Validates that providers correctly accept M3's full 512k input context.
-        Strict expectation: HTTP 200 (provider must honor the advertised window).
-        Both common interpretations of "512k" are covered:
-          - 512000 (decimal 512k)
-          - 524288 (binary 512*1024)
-        max_tokens is kept small (16) so total = input + output stays within budget.
+        The repeated text targets one token per word. Use reported usage to check
+        the actual prompt size, including the chat template and user message.
+        See https://platform.minimax.io/docs/api-reference/api-overview
         """
+        context_window = 1_000_000
+        max_tokens = 16
         r = oai_chat({
             "messages": [
-                {"role": "system", "content": long_system_text(ctx_tokens)},
+                {"role": "system", "content": " test" * ctx_tokens},
                 {"role": "user", "content": "Reply with the single word OK."},
             ],
-            "max_tokens": 16,
+            "max_tokens": max_tokens,
         }, stream=stream)
-        assert r["status"] == 200, (
-            f"512k input context should be accepted, got status={r['status']} "
-            f"body={str(r.get('body'))[:500]}"
+        msg = f"17_03 stream={stream} target={ctx_tokens} trace_id={r.get('trace_id')}"
+        if stream:
+            # oai_chat requests include_usage for streaming calls.
+            assert_oai_stream_success(r)
+            usage = stream_data_chunks(r)[-1].get("usage")
+        else:
+            assert_oai_success(r)
+            usage = r["body"]["usage"]
+        prompt_tokens = usage.get("prompt_tokens") if isinstance(usage, dict) else None
+        assert _is_json_int(prompt_tokens) and ctx_tokens <= prompt_tokens <= context_window - max_tokens, (
+            f"{msg}: expected usage.prompt_tokens in [{ctx_tokens}, {context_window - max_tokens}], "
+            f"got {prompt_tokens!r}"
         )
 
     @pytest.mark.slow
