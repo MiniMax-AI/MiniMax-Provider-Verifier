@@ -1172,14 +1172,15 @@ class TestSSEStream:
             f"02_20 reasoning_tokens outside completion_tokens: {usage!r}"
         )
 
-    def test_02_25_reasoning_content_and_tool_calls_not_coexist_in_chunk(self):
+    def test_02_26_reasoning_content_and_tool_calls_not_coexist_in_chunk(self):
         """A delta with tool_calls carries no reasoning_content, checked over 10 runs.
 
         The prompt asks for reasoning followed directly by a tool call, so the stream
         crosses the reasoning-to-tool-call boundary. A reasoning tail merged into a
         tool-call delta only appears on some responses, so the request is sent 10 times
         and the first violating run fails the case. reasoning_content must be absent or
-        null; an empty string counts as present.
+        null; an empty string counts as present. Skip if no choice emits non-empty
+        reasoning followed by a tool call within the same response.
         """
         payload = {
             "messages": oai_simple_messages(
@@ -1191,33 +1192,39 @@ class TestSSEStream:
             "reasoning_effort": "high",
         }
         run_count = 10
-        first_failure = None
+        reasoning_runs = tool_runs = transition_runs = 0
         for run_idx in range(1, run_count + 1):
             result = oai_chat(copy.deepcopy(payload), stream=True)
             assert_oai_stream_success(result)
 
-            offenders = []
+            reasoning_choices = set()
+            saw_tool = saw_transition = False
             for idx, chunk in enumerate(stream_data_chunks(result)):
                 for choice in chunk.get("choices") or []:
+                    index = choice.get("index", 0)
                     delta = choice.get("delta") or {}
-                    if delta.get("tool_calls") and delta.get("reasoning_content") is not None:
-                        offenders.append({"chunk_index": idx, "delta": delta})
+                    reasoning = delta.get("reasoning_content")
+                    if delta.get("tool_calls"):
+                        assert reasoning is None, (
+                            f"02_26 run {run_idx} of {run_count} trace_id={result.get('trace_id')} "
+                            f"chunk={idx} choice={index}: tool_calls and reasoning_content "
+                            f"in the same delta: {delta!r}"
+                        )
+                        saw_tool = True
+                        if index in reasoning_choices:
+                            saw_transition = True
+                    elif reasoning:
+                        reasoning_choices.add(index)
 
-            if offenders:
-                first_failure = {
-                    "run": run_idx,
-                    "trace_id": result.get("trace_id"),
-                    "offender_count": len(offenders),
-                    "samples": offenders[:3],
-                }
-                break
+            reasoning_runs += bool(reasoning_choices)
+            tool_runs += saw_tool
+            transition_runs += saw_transition
 
-        assert first_failure is None, (
-            f"02_25 run {first_failure['run']} of {run_count} "
-            f"(trace_id={first_failure['trace_id']}): {first_failure['offender_count']} "
-            f"delta(s) carry tool_calls together with reasoning_content, "
-            f"samples: {first_failure['samples']}"
-        )
+        if not transition_runs:
+            pytest.skip(
+                f"02_26 no reasoning-to-tool transition in {run_count} runs "
+                f"(reasoning={reasoning_runs}, tool_calls={tool_runs}, transitions=0)"
+            )
 
 
 class TestGzipRequestBody:
