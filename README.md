@@ -8,35 +8,32 @@
 
 We evaluate multiple dimensions of vendor deployments, including tool-calling behavior, schema correctness, and system stability (e.g., detecting potential misconfigurations like incorrect top-k settings).
 
-The primary metrics are:
+The primary metrics are (note: **`Query-Success-Rate` is computed standalone**; every other metric excludes failed requests `status != "success"` from both numerator and denominator; cases are split into `cases/toolcall.jsonl`, `cases/badpattern.jsonl`, and `cases/language.jsonl`):
 
 * **Query-Success-Rate:** Measures the probability that a provider can eventually return a valid response successfully when allowed up to `max_retry=10` attempts.
   - `query_success_rate = successful_query_count / total_query_count`
 
-* **ToolCalls-Match-Rate:** Measures how well the model's "whether to trigger tool-calls" behavior matches the expected labels. Each test case is annotated with `expected_tool_call` (whether a tool call is expected), and this metric calculates the proportion of cases where the actual result matches the expected result.
-  - `tool_calls_match_rate = (tool_calls_finish_tool_calls + stop_finish_stop) / expected_tool_call_total_count`
+* **ToolCalls-Match-Rate:** Over successful `toolcall` cases, measures how well the model's "whether to trigger tool-calls" behavior matches expected labels.
+  - `tool_calls_match_rate = (tool_calls_finish_tool_calls + stop_finish_stop) / expected_tool_call_success_count`
   - Confusion Matrix Statistics:
     - `tool_calls_finish_tool_calls`: expected tool_call, actual tool_call (TP)
     - `tool_calls_finish_stop`: expected tool_call, actual stop (FN)
     - `stop_finish_tool_calls`: expected stop, actual tool_call (FP)
     - `stop_finish_stop`: expected stop, actual stop (TN)
 
-* **ToolCalls-Schema-Accuracy:** Measures the correctness rate of tool-call payloads (e.g., function name and arguments meeting the expected schema) conditional on tool-call being triggered.
+* **ToolCalls-Schema-Accuracy:** Over successful responses that triggered tool calls, measures the proportion whose function name and arguments satisfy the JSON Schema.
   - `schema_accuracy = tool_calls_successful_count / tool_calls_finish_tool_calls`
 
-* **ToolCalls-Trigger Similarity:** Measures the similarity between a third-party deployment's tool-call triggering behavior and the official MiniMax deployment, using the F1 score with the official results as the gold standard.
+* **ToolCalls-Trigger Similarity:** Over paired `toolcall` cases where both official baseline and evaluated deployment succeeded, measures F1 similarity of tool-call triggering.
   - `precision = TP / (TP + FP)`
   - `recall = TP / (TP + FN)`
   - `trigger_similarity = 2 * precision * recall / (precision + recall)`
 
-* **Error-Only-Reasoning-Rate:** Detects a specific error pattern where the model outputs only Chain-of-Thought reasoning without providing valid content or the required tool calls. The presence of this pattern strongly indicates a deployment issue.
-  - `error_only_reasoning_rate = error_only_reasoning_count / error_only_reasoning_checked_count`
+* **Badpattern-Rate:** Merges `Error-Only-Reasoning-Rate` and scenario parameter-order check (plus extensible badpattern checks) over successful responses (`lower is better`), accompanied by unified sub-category error rates `{"Error-Only-Reasoning-Rate": *, "Scenario-Check-Error-Rate": *}`.
+  - `badpattern_rate = sum(badpattern_hit_count) / sum(expected_scene_count)`
 
-* **Language-Following-Success-Rate:** Checks whether the model follows language requirements in minor language scenarios; this is sensitive to top-k and related decoding parameters.
+* **Language-Following-Success-Rate:** Over successful `language` cases, checks whether the model follows target language constraints.
   - `language_following_success_rate = language_following_valid_count / language_following_checked_count`
-
-* **Scenario-Check-Pass-Rate:** Validates model behavior in scenario-specific checks, such as whether the model can correctly recall the original parameter order from tool definitions. This metric is sensitive to providers that reorder JSON object keys (e.g., alphabetical sorting of `parameters.properties`), which can degrade the model's schema comprehension.
-  - `scenario_check_pass_rate = scenario_check_valid_count / scenario_check_checked_count`
 
 ## Evaluation Results
 
@@ -44,18 +41,18 @@ The evaluation results below are computed using our initial release of test prom
 
 ### MiniMax-M4 Model
 
-| Metric | Query-Success-Rate | ToolCalls-Match-Rate | ToolCalls-Schema-Accuracy | Error-Only-Reasoning-Rate | Language-Following-Success-Rate | Scenario-Check-Pass-Rate |
-|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|--------------------------|
-| MiniMax-M4 | 100.00% | 99.00% | 99.52% | 0.00% | 100.00% | 100.00% |
+| Metric | Query-Success-Rate | ToolCalls-Match-Rate | ToolCalls-Schema-Accuracy | Badpattern-Rate (with Details) | Language-Following-Success-Rate |
+|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|
+| MiniMax-M4 | 100.00% | 100.00% | 99.52% | 0.00% `{"Error-Only-Reasoning-Rate": 0.00%, "Scenario-Check-Error-Rate": 0.00%}` | 100.00% |
 
 > Baseline results: official MiniMax-M4 deployment, `pass@10` mean. Result folder: `output-dir/MiniMax-M4/`.
 
 
 ### MiniMax-M3.1-Flash Model
 
-| Metric | Query-Success-Rate | ToolCalls-Match-Rate | ToolCalls-Schema-Accuracy | Error-Only-Reasoning-Rate | Language-Following-Success-Rate | Scenario-Check-Pass-Rate |
-|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|--------------------------|
-| MiniMax-M3.1-Flash | 100.00% | 98.70% | 99.64% | 0.00% | 85.00% | 90.00% |
+| Metric | Query-Success-Rate | ToolCalls-Match-Rate | ToolCalls-Schema-Accuracy | Badpattern-Rate (with Details) | Language-Following-Success-Rate |
+|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|
+| MiniMax-M3.1-Flash | 100.00% | 99.70% | 99.64% | 0.10% `{"Error-Only-Reasoning-Rate": 0.00%, "Scenario-Check-Error-Rate": 10.00%}` | 85.00% |
 
 > Baseline results: official MiniMax-M3.1-Flash deployment, `pass@10` mean. Result folder: `output-dir/MiniMax-M3.1-Flash/`.
 

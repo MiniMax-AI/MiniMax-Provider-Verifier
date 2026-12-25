@@ -8,6 +8,7 @@ from pathlib import Path
 
 import megfile
 from loguru import logger
+from validator import JudgeRuntimeConfig
 from verify import ValidatorRunner
 
 
@@ -56,6 +57,8 @@ async def run_provider_verification(
     openrouter_provider: str = None,
     api_format: str = "openai",
     extra_body: dict = None,
+    suite: str = "all",
+    judge_config: JudgeRuntimeConfig = None,
 ) -> dict:
     """Run verification for a single provider"""
     provider_name = provider_config["name"]
@@ -99,6 +102,8 @@ async def run_provider_verification(
             openrouter_provider=openrouter_provider,
             api_format=api_format,
             default_headers=default_headers,
+            suite=suite,
+            judge_config=judge_config,
         )
         
         await runner.validate_file(file_path)
@@ -135,6 +140,8 @@ async def batch_verify_providers(
     openrouter_provider: str = None,
     api_format: str = "openai",
     extra_body: dict = None,
+    suite: str = "all",
+    judge_config: JudgeRuntimeConfig = None,
 ):
     """Batch verify all providers"""
     # Read provider configuration
@@ -163,6 +170,8 @@ async def batch_verify_providers(
                 openrouter_provider,
                 api_format,
                 extra_body,
+                suite,
+                judge_config,
             )
             results.append(result)
     else:
@@ -184,6 +193,7 @@ async def batch_verify_providers(
                     openrouter_provider,
                     api_format,
                     extra_body,
+                    suite,
                 )
         
         tasks = [run_with_semaphore(provider) for provider in providers]
@@ -243,7 +253,15 @@ async def main():
     
     parser.add_argument(
         "test_file",
-        help="Test data file path (JSONL format), e.g.: sample.jsonl",
+        nargs="?",
+        default="cases",
+        help="Cases directory (cases/) or JSONL test file path (default: cases)",
+    )
+    parser.add_argument(
+        "--suite",
+        choices=["all", "toolcall", "badpattern", "language"],
+        default="all",
+        help="Suite subset to verify: all (default), toolcall, badpattern, or language",
     )
     
     parser.add_argument(
@@ -321,6 +339,12 @@ async def main():
         default=None,
         help="Extra body parameters as JSON string, e.g., '{\"safety\": {\"input_level\": \"none\"}}'",
     )
+    parser.add_argument("--judge-base-url", type=str, default=None, help="Judge LLM API base URL (or env JUDGE_BASE_URL)")
+    parser.add_argument("--judge-api-key", type=str, default=None, help="Judge LLM API key (or env JUDGE_API_KEY)")
+    parser.add_argument("--judge-model", type=str, default=None, help="Primary Judge model (or env JUDGE_MODEL)")
+    parser.add_argument("--judge-fallback-model", type=str, default=None, help="Fallback Judge model (or env JUDGE_FALLBACK_MODEL)")
+    parser.add_argument("--judge-max-tokens", type=int, default=None, help="Max tokens for Judge model (default: 32768)")
+    parser.add_argument("--judge-concurrency", type=int, default=None, help="Concurrency for Phase-2 Judge calls (default: 10)")
     
     args = parser.parse_args()
     
@@ -333,6 +357,15 @@ async def main():
             logger.error(f"Invalid JSON for --extra-body: {e}")
             return
     
+    judge_cfg = JudgeRuntimeConfig.from_env(
+        base_url=args.judge_base_url,
+        api_key=args.judge_api_key,
+        model=args.judge_model,
+        fallback_model=args.judge_fallback_model,
+        max_tokens=args.judge_max_tokens,
+        concurrency=args.judge_concurrency,
+    )
+
     await batch_verify_providers(
         provider_file=args.provider_file,
         test_file=args.test_file,
@@ -347,6 +380,8 @@ async def main():
         openrouter_provider=args.openrouter_provider,
         api_format=args.api_format,
         extra_body=extra_body,
+        suite=args.suite,
+        judge_config=judge_cfg,
     )
 
 

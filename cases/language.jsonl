@@ -1,0 +1,2 @@
+{"case_id": "language-0001", "suite": "language", "eval": {"subcategory": "ja_no_cyrillic", "verifier": "contains_russian_characters_unicode"}, "messages": [{"role": "user", "content": "日本ではどのような時にお年玉を渡しますか？"}]}
+{"case_id": "language-0002", "suite": "language", "eval": {"subcategory": "ja_no_cyrillic", "verifier": "contains_russian_characters_unicode"}, "messages": [{"role": "user", "content": "富士山の山頂にある神社の名前は?"}]}

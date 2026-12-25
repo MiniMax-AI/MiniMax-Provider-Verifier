@@ -3,132 +3,351 @@
         "total_files": 10,
         "average_metrics": {
             "1. Query-Success-Rate": 1.0,
-            "2. ToolCalls-Match-Rate": 0.9869999999999999,
+            "2. ToolCalls-Match-Rate": 0.9969696969696971,
             "4. ToolCalls-Schema-Accuracy": 0.996399885255307,
-            "5. Error-Only-Reasoning-Rate": 0.0,
-            "6. Language-Following-Success-Rate": 0.85,
-            "7. Scenario-Check-Pass-Rate": 0.9
+            "5. Badpattern-Rate": 0.000970873786407767,
+            "5a. Badpattern-Details": {
+                "Error-Only-Reasoning-Rate": 0.0,
+                "Scenario-Check-Error-Rate": 0.1
+            },
+            "5b. Badpattern-Subcategories": [
+                {
+                    "key": "Error-Only-Reasoning-Rate",
+                    "label": "纯错误推理",
+                    "hit_count": 0,
+                    "expected_count": 1020,
+                    "error_rate": 0.0
+                },
+                {
+                    "key": "Scenario-Check-Error-Rate",
+                    "label": "场景参数顺序",
+                    "hit_count": 1,
+                    "expected_count": 10,
+                    "error_rate": 0.1
+                }
+            ],
+            "6. Language-Following-Success-Rate": 0.85
         }
     },
     "results": [
         {
-            "file": "/Users/minimax/GitHub/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_01/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
+            "file": "/home/yuniu/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_01/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
             "model": "MiniMax-M3.1-Flash",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
-                "2. ToolCalls-Match-Rate": 0.99,
+                "2. ToolCalls-Match-Rate": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Error-Only-Reasoning-Rate": 0.0,
-                "6. Language-Following-Success-Rate": 1.0,
-                "7. Scenario-Check-Pass-Rate": 0.0
+                "5. Badpattern-Rate": 0.009708737864077669,
+                "5a. Badpattern-Details": {
+                    "Error-Only-Reasoning-Rate": 0.0,
+                    "Scenario-Check-Error-Rate": 1.0
+                },
+                "5b. Badpattern-Subcategories": [
+                    {
+                        "key": "Error-Only-Reasoning-Rate",
+                        "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Scenario-Check-Error-Rate",
+                        "label": "场景参数顺序",
+                        "hit_count": 1,
+                        "expected_count": 1,
+                        "error_rate": 1.0,
+                        "pass_rate": 0.0
+                    }
+                ],
+                "6. Language-Following-Success-Rate": 1.0
             }
         },
         {
-            "file": "/Users/minimax/GitHub/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_02/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
+            "file": "/home/yuniu/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_02/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
             "model": "MiniMax-M3.1-Flash",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
-                "2. ToolCalls-Match-Rate": 0.98,
+                "2. ToolCalls-Match-Rate": 0.98989898989899,
                 "4. ToolCalls-Schema-Accuracy": 0.9879518072289156,
-                "5. Error-Only-Reasoning-Rate": 0.0,
-                "6. Language-Following-Success-Rate": 0.5,
-                "7. Scenario-Check-Pass-Rate": 1.0
+                "5. Badpattern-Rate": 0.0,
+                "5a. Badpattern-Details": {
+                    "Error-Only-Reasoning-Rate": 0.0,
+                    "Scenario-Check-Error-Rate": 0.0
+                },
+                "5b. Badpattern-Subcategories": [
+                    {
+                        "key": "Error-Only-Reasoning-Rate",
+                        "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Scenario-Check-Error-Rate",
+                        "label": "场景参数顺序",
+                        "hit_count": 0,
+                        "expected_count": 1,
+                        "error_rate": 0.0,
+                        "pass_rate": 1.0
+                    }
+                ],
+                "6. Language-Following-Success-Rate": 0.5
             }
         },
         {
-            "file": "/Users/minimax/GitHub/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_03/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
+            "file": "/home/yuniu/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_03/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
             "model": "MiniMax-M3.1-Flash",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
-                "2. ToolCalls-Match-Rate": 0.99,
+                "2. ToolCalls-Match-Rate": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Error-Only-Reasoning-Rate": 0.0,
-                "6. Language-Following-Success-Rate": 0.5,
-                "7. Scenario-Check-Pass-Rate": 1.0
+                "5. Badpattern-Rate": 0.0,
+                "5a. Badpattern-Details": {
+                    "Error-Only-Reasoning-Rate": 0.0,
+                    "Scenario-Check-Error-Rate": 0.0
+                },
+                "5b. Badpattern-Subcategories": [
+                    {
+                        "key": "Error-Only-Reasoning-Rate",
+                        "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Scenario-Check-Error-Rate",
+                        "label": "场景参数顺序",
+                        "hit_count": 0,
+                        "expected_count": 1,
+                        "error_rate": 0.0,
+                        "pass_rate": 1.0
+                    }
+                ],
+                "6. Language-Following-Success-Rate": 0.5
             }
         },
         {
-            "file": "/Users/minimax/GitHub/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_04/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
+            "file": "/home/yuniu/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_04/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
             "model": "MiniMax-M3.1-Flash",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
-                "2. ToolCalls-Match-Rate": 0.99,
+                "2. ToolCalls-Match-Rate": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Error-Only-Reasoning-Rate": 0.0,
-                "6. Language-Following-Success-Rate": 1.0,
-                "7. Scenario-Check-Pass-Rate": 1.0
+                "5. Badpattern-Rate": 0.0,
+                "5a. Badpattern-Details": {
+                    "Error-Only-Reasoning-Rate": 0.0,
+                    "Scenario-Check-Error-Rate": 0.0
+                },
+                "5b. Badpattern-Subcategories": [
+                    {
+                        "key": "Error-Only-Reasoning-Rate",
+                        "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Scenario-Check-Error-Rate",
+                        "label": "场景参数顺序",
+                        "hit_count": 0,
+                        "expected_count": 1,
+                        "error_rate": 0.0,
+                        "pass_rate": 1.0
+                    }
+                ],
+                "6. Language-Following-Success-Rate": 1.0
             }
         },
         {
-            "file": "/Users/minimax/GitHub/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_05/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
+            "file": "/home/yuniu/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_05/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
             "model": "MiniMax-M3.1-Flash",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
-                "2. ToolCalls-Match-Rate": 0.99,
+                "2. ToolCalls-Match-Rate": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Error-Only-Reasoning-Rate": 0.0,
-                "6. Language-Following-Success-Rate": 1.0,
-                "7. Scenario-Check-Pass-Rate": 1.0
+                "5. Badpattern-Rate": 0.0,
+                "5a. Badpattern-Details": {
+                    "Error-Only-Reasoning-Rate": 0.0,
+                    "Scenario-Check-Error-Rate": 0.0
+                },
+                "5b. Badpattern-Subcategories": [
+                    {
+                        "key": "Error-Only-Reasoning-Rate",
+                        "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Scenario-Check-Error-Rate",
+                        "label": "场景参数顺序",
+                        "hit_count": 0,
+                        "expected_count": 1,
+                        "error_rate": 0.0,
+                        "pass_rate": 1.0
+                    }
+                ],
+                "6. Language-Following-Success-Rate": 1.0
             }
         },
         {
-            "file": "/Users/minimax/GitHub/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_06/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
+            "file": "/home/yuniu/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_06/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
             "model": "MiniMax-M3.1-Flash",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
-                "2. ToolCalls-Match-Rate": 0.99,
+                "2. ToolCalls-Match-Rate": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Error-Only-Reasoning-Rate": 0.0,
-                "6. Language-Following-Success-Rate": 0.5,
-                "7. Scenario-Check-Pass-Rate": 1.0
+                "5. Badpattern-Rate": 0.0,
+                "5a. Badpattern-Details": {
+                    "Error-Only-Reasoning-Rate": 0.0,
+                    "Scenario-Check-Error-Rate": 0.0
+                },
+                "5b. Badpattern-Subcategories": [
+                    {
+                        "key": "Error-Only-Reasoning-Rate",
+                        "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Scenario-Check-Error-Rate",
+                        "label": "场景参数顺序",
+                        "hit_count": 0,
+                        "expected_count": 1,
+                        "error_rate": 0.0,
+                        "pass_rate": 1.0
+                    }
+                ],
+                "6. Language-Following-Success-Rate": 0.5
             }
         },
         {
-            "file": "/Users/minimax/GitHub/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_07/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
+            "file": "/home/yuniu/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_07/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
             "model": "MiniMax-M3.1-Flash",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
-                "2. ToolCalls-Match-Rate": 0.99,
+                "2. ToolCalls-Match-Rate": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Error-Only-Reasoning-Rate": 0.0,
-                "6. Language-Following-Success-Rate": 1.0,
-                "7. Scenario-Check-Pass-Rate": 1.0
+                "5. Badpattern-Rate": 0.0,
+                "5a. Badpattern-Details": {
+                    "Error-Only-Reasoning-Rate": 0.0,
+                    "Scenario-Check-Error-Rate": 0.0
+                },
+                "5b. Badpattern-Subcategories": [
+                    {
+                        "key": "Error-Only-Reasoning-Rate",
+                        "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Scenario-Check-Error-Rate",
+                        "label": "场景参数顺序",
+                        "hit_count": 0,
+                        "expected_count": 1,
+                        "error_rate": 0.0,
+                        "pass_rate": 1.0
+                    }
+                ],
+                "6. Language-Following-Success-Rate": 1.0
             }
         },
         {
-            "file": "/Users/minimax/GitHub/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_08/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
+            "file": "/home/yuniu/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_08/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
             "model": "MiniMax-M3.1-Flash",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
-                "2. ToolCalls-Match-Rate": 0.98,
+                "2. ToolCalls-Match-Rate": 0.98989898989899,
                 "4. ToolCalls-Schema-Accuracy": 0.9880952380952381,
-                "5. Error-Only-Reasoning-Rate": 0.0,
-                "6. Language-Following-Success-Rate": 1.0,
-                "7. Scenario-Check-Pass-Rate": 1.0
+                "5. Badpattern-Rate": 0.0,
+                "5a. Badpattern-Details": {
+                    "Error-Only-Reasoning-Rate": 0.0,
+                    "Scenario-Check-Error-Rate": 0.0
+                },
+                "5b. Badpattern-Subcategories": [
+                    {
+                        "key": "Error-Only-Reasoning-Rate",
+                        "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Scenario-Check-Error-Rate",
+                        "label": "场景参数顺序",
+                        "hit_count": 0,
+                        "expected_count": 1,
+                        "error_rate": 0.0,
+                        "pass_rate": 1.0
+                    }
+                ],
+                "6. Language-Following-Success-Rate": 1.0
             }
         },
         {
-            "file": "/Users/minimax/GitHub/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_09/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
+            "file": "/home/yuniu/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_09/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
             "model": "MiniMax-M3.1-Flash",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
-                "2. ToolCalls-Match-Rate": 0.99,
+                "2. ToolCalls-Match-Rate": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Error-Only-Reasoning-Rate": 0.0,
-                "6. Language-Following-Success-Rate": 1.0,
-                "7. Scenario-Check-Pass-Rate": 1.0
+                "5. Badpattern-Rate": 0.0,
+                "5a. Badpattern-Details": {
+                    "Error-Only-Reasoning-Rate": 0.0,
+                    "Scenario-Check-Error-Rate": 0.0
+                },
+                "5b. Badpattern-Subcategories": [
+                    {
+                        "key": "Error-Only-Reasoning-Rate",
+                        "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Scenario-Check-Error-Rate",
+                        "label": "场景参数顺序",
+                        "hit_count": 0,
+                        "expected_count": 1,
+                        "error_rate": 0.0,
+                        "pass_rate": 1.0
+                    }
+                ],
+                "6. Language-Following-Success-Rate": 1.0
             }
         },
         {
-            "file": "/Users/minimax/GitHub/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_10/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
+            "file": "/home/yuniu/MiniMax-Provider-Verifier/output-dir/MiniMax-M3.1-Flash/loop_10/minimax-m3-1-flash-official/minimax-m3-1-flash-official_summary.json",
             "model": "MiniMax-M3.1-Flash",
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
-                "2. ToolCalls-Match-Rate": 0.98,
+                "2. ToolCalls-Match-Rate": 0.98989898989899,
                 "4. ToolCalls-Schema-Accuracy": 0.9879518072289156,
-                "5. Error-Only-Reasoning-Rate": 0.0,
-                "6. Language-Following-Success-Rate": 1.0,
-                "7. Scenario-Check-Pass-Rate": 1.0
+                "5. Badpattern-Rate": 0.0,
+                "5a. Badpattern-Details": {
+                    "Error-Only-Reasoning-Rate": 0.0,
+                    "Scenario-Check-Error-Rate": 0.0
+                },
+                "5b. Badpattern-Subcategories": [
+                    {
+                        "key": "Error-Only-Reasoning-Rate",
+                        "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Scenario-Check-Error-Rate",
+                        "label": "场景参数顺序",
+                        "hit_count": 0,
+                        "expected_count": 1,
+                        "error_rate": 0.0,
+                        "pass_rate": 1.0
+                    }
+                ],
+                "6. Language-Following-Success-Rate": 1.0
             }
         }
     ]

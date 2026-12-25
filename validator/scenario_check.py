@@ -55,15 +55,15 @@ class ScenarioCheckValidator(BaseValidator):
             "scenario_check_detail": None,
         }
 
-        if status != "success" or not resp_content:
+        if status != "success":
             return result
 
         expected_order = self._extract_expected_order(request)
         if not expected_order:
             return result
 
-        visible = self._get_visible_content(resp_content)
-        actual_order = self._extract_actual_order(visible, expected_order)
+        visible = self._get_visible_content(resp_content or "")
+        actual_order = self._extract_actual_order(visible, expected_order) if visible else []
 
         result["scenario_check_checked"] = True
         result["scenario_check_valid"] = (
@@ -82,6 +82,8 @@ class ScenarioCheckValidator(BaseValidator):
         invalid = 0
 
         for r in results:
+            if r.get("status") != "success":
+                continue
             if r.get("scenario_check_checked"):
                 checked += 1
                 if r.get("scenario_check_valid"):

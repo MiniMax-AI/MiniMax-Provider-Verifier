@@ -262,19 +262,26 @@ EOF
 EOF
     fi
     
-    # Copy test data
-    TEMP_JSONL="$MODULE_OUTPUT_DIR/test_data.jsonl"
+    # Copy test data (prefer 3-suite cases/ directory, fallback to sample.jsonl)
+    CASES_SRC_DIR="$PROJECT_ROOT/cases"
     SAMPLE_JSONL="$PROJECT_ROOT/sample.jsonl"
-    if [ -f "$SAMPLE_JSONL" ]; then
+    if [ -d "$CASES_SRC_DIR" ]; then
+        TEMP_CASES="$MODULE_OUTPUT_DIR/cases"
+        rm -rf "$TEMP_CASES"
+        cp -r "$CASES_SRC_DIR" "$TEMP_CASES"
+        VERIFY_TARGET="$TEMP_CASES"
+    elif [ -f "$SAMPLE_JSONL" ]; then
+        TEMP_JSONL="$MODULE_OUTPUT_DIR/test_data.jsonl"
         cp "$SAMPLE_JSONL" "$TEMP_JSONL"
+        VERIFY_TARGET="$TEMP_JSONL"
     else
-        echo "[$(date '+%Y-%m-%d %H:%M:%S')] ⚠️  sample.jsonl not found"
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] ⚠️  cases/ or sample.jsonl not found"
         ALL_LOOPS_RESULTS+=("LOOP_${LOOP_NUM}:FAILED")
         continue
     fi
     
     # Build verification command arguments
-    VERIFY_ARGS="$TEMP_JSONL --provider-file $TEMP_PROVIDER --output-dir $MODULE_OUTPUT_DIR --parallel-providers 1 --max-workers $MAX_WORKERS"
+    VERIFY_ARGS="$VERIFY_TARGET --provider-file $TEMP_PROVIDER --output-dir $MODULE_OUTPUT_DIR --parallel-providers 1 --max-workers $MAX_WORKERS"
     if [ "$STREAM_MODE" = "true" ]; then
         VERIFY_ARGS="$VERIFY_ARGS --stream"
     fi

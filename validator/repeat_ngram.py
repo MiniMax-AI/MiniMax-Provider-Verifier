@@ -51,6 +51,8 @@ class RepeatNGramValidator(BaseValidator):
         }
 
         for r in results:
+            if r.get("status") != "success":
+                continue
             if r.get("error_repeating_checked"):
                 summary["error_repeating_checked_count"] += 1
                 if r.get("error_repeating_valid"):

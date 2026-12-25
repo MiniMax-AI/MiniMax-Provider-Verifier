@@ -8,35 +8,32 @@
 
 我们从工具调用（Tool Calling）、模式正确性及配置稳定性（如 top-k 设置）等多个维度对供应商的部署进行评估。
 
-主要指标包括：
+主要指标包括（注：**`Query-Success-Rate` 独立统计请求成功率**；其余所有指标的分子、分母均排除请求未成功的样本 `status != "success"`；测试集按职责拆分为 `cases/toolcall.jsonl`、`cases/badpattern.jsonl`、`cases/language.jsonl` 三套）：
 
 * **请求成功率（Query-Success-Rate）：** 衡量在允许最多 `max_retry=10` 次尝试的情况下，供应商最终成功返回有效响应的概率。
   - `query_success_rate = successful_query_count / total_query_count`
 
-* **工具调用匹配率（ToolCalls-Match-Rate）：** 衡量模型在"是否触发工具调用"这一行为上与预期标签的匹配程度。每个测试用例都标注了 `expected_tool_call`（是否预期触发工具调用），该指标计算预期与实际结果相符的比例。
-  - `tool_calls_match_rate = (tool_calls_finish_tool_calls + stop_finish_stop) / expected_tool_call_total_count`
+* **工具调用匹配率（ToolCalls-Match-Rate）：** 仅在成功返回的 `toolcall` 测试集上，衡量模型在"是否触发工具调用"这一行为上与预期标签的匹配程度。
+  - `tool_calls_match_rate = (tool_calls_finish_tool_calls + stop_finish_stop) / expected_tool_call_success_count`
   - 四项限统计（混淆矩阵）：
     - `tool_calls_finish_tool_calls`: 预期 tool_call，实际 tool_call (TP)
     - `tool_calls_finish_stop`: 预期 tool_call，实际 stop (FN)
-    - `stop_finish_tool_calls`: 预期 stop，实际 tool_call (FP)
+    - `stop_finish_tool_calls`: expected stop, actual tool_call (FP)
     - `stop_finish_stop`: 预期 stop，实际 stop (TN)
 
-* **工具调用参数准确率（ToolCalls-Schema-Accuracy）：** 在触发工具调用的前提下，生成的函数名和参数符合预期模式的比例。
+* **工具调用参数准确率（ToolCalls-Schema-Accuracy）：** 在成功返回且触发工具调用的前提下，生成的函数名和参数符合预期模式的比例。
   - `schema_accuracy = tool_calls_successful_count / tool_calls_finish_tool_calls`
 
-* **工具调用触发相似度（ToolCalls-Trigger Similarity）：** 以官方 MiniMax 部署结果为基准，用 F1 score 衡量第三方部署的工具调用触发行为与基准的相似度。
+* **工具调用触发相似度（ToolCalls-Trigger Similarity）：** 以官方 MiniMax 部署结果为基准，在双端均成功返回的 `toolcall` 样本交集上用 F1 score 衡量工具调用触发行为与基准的相似度。
   - `precision = TP / (TP + FP)`
   - `recall = TP / (TP + FN)`
   - `trigger_similarity = 2 * precision * recall / (precision + recall)`
 
-* **推理异常率（Error-Only-Reasoning-Rate）：** 检测模型是否陷入”仅输出推理过程（Chain-of-Thought）但无有效内容或工具调用”的错误模式。此类模式通常意味着部署存在问题。
-  - `error_only_reasoning_rate = error_only_reasoning_count / error_only_reasoning_checked_count`
+* **异常坏模式率（Badpattern-Rate）：** 合并原 `Error-Only-Reasoning-Rate` 与场景参数顺序检查（及可扩展坏模式规则），在成功返回样本上统计命中坏模式的总次数占预期可能命中场景总数的比例（越低越好），并统一按**错误率方向**输出各子类别错误率明细 `{"Error-Only-Reasoning-Rate": *, "Scenario-Check-Error-Rate": *}`。
+  - `badpattern_rate = sum(badpattern_hit_count) / sum(expected_scene_count)`
 
-* **语言遵循成功率（Language-Following-Success-Rate）：** 在小语种场景下，检查模型是否能正确遵循语言指令。该指标对 top-k 等解码参数非常敏感。
+* **语言遵循成功率（Language-Following-Success-Rate）：** 在成功返回的 `language` 测试集上，检查模型是否能正确遵循语言要求。
   - `language_following_success_rate = language_following_valid_count / language_following_checked_count`
-
-* **特定场景检查通过率（Scenario-Check-Pass-Rate）：** 验证模型在特定场景下的行为正确性，例如模型能否正确复述工具定义中参数的原始顺序。该指标对供应商是否重排 JSON 对象键（如对 `parameters.properties` 进行字母序排序）非常敏感，此类重排可能影响模型对复杂嵌套 schema 的理解能力。
-  - `scenario_check_pass_rate = scenario_check_valid_count / scenario_check_checked_count`
 
 ## 评估结果
 
@@ -44,18 +41,18 @@
 
 ### MiniMax-M4 模型
 
-| 指标 | 请求成功率 | 工具调用匹配率 | 工具调用参数准确率 | 推理异常率 | 语言遵循成功率 | 特定场景检查通过率 |
-|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|--------------------------|
-| MiniMax-M4 | 100.00% | 99.00% | 99.52% | 0.00% | 100.00% | 100.00% |
+| 指标 | 请求成功率 | 工具调用匹配率 | 工具调用参数准确率 | Badpattern-Rate（含明细） | 语言遵循成功率 |
+|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|
+| MiniMax-M4 | 100.00% | 100.00% | 99.52% | 0.00% `{"Error-Only-Reasoning-Rate": 0.00%, "Scenario-Check-Error-Rate": 0.00%}` | 100.00% |
 
 > 基准结果：官方 MiniMax-M4 部署，`pass@10` 取平均。结果目录：`output-dir/MiniMax-M4/`。
 
 
 ### MiniMax-M3.1-Flash 模型
 
-| 指标 | 请求成功率 | 工具调用匹配率 | 工具调用参数准确率 | 推理异常率 | 语言遵循成功率 | 特定场景检查通过率 |
-|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|--------------------------|
-| MiniMax-M3.1-Flash | 100.00% | 98.70% | 99.64% | 0.00% | 85.00% | 90.00% |
+| 指标 | 请求成功率 | 工具调用匹配率 | 工具调用参数准确率 | Badpattern-Rate（含明细） | 语言遵循成功率 |
+|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|
+| MiniMax-M3.1-Flash | 100.00% | 99.70% | 99.64% | 0.10% `{"Error-Only-Reasoning-Rate": 0.00%, "Scenario-Check-Error-Rate": 10.00%}` | 85.00% |
 
 > 基准结果：官方 MiniMax-M3.1-Flash 部署，`pass@10` 取平均。结果目录：`output-dir/MiniMax-M3.1-Flash/`。
 

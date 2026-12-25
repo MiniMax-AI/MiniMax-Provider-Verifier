@@ -8,6 +8,7 @@ import re
 import time
 from collections import defaultdict, deque
 from datetime import datetime
+from pathlib import Path
 from typing import Optional
 
 import megfile
@@ -16,12 +17,72 @@ from openai import AsyncOpenAI
 from tqdm.asyncio import tqdm_asyncio
 
 from validator import (
+    AsyncLLMJudge,
     BaseValidator,
+    JudgeRuntimeConfig,
+    PatternCheckValidator,
     ToolCallsValidator,
     RussianCharactersValidator,
     RepeatNGramValidator,
     ScenarioCheckValidator,
+    BadpatternValidator,
+    compute_badpattern_summary,
+    is_error_only_reasoning_response,
 )
+
+SUITE_ORDER = ("toolcall", "badpattern", "language")
+CUSTOM_REQUEST_FIELDS = (
+    "case_id",
+    "suite",
+    "eval",
+    "subcategory",
+    "judge_config",
+    "badpattern_checks",
+    "check_type",
+    "expected_tool_call",
+    "scenario_check",
+)
+
+
+def normalize_eval_spec(raw_req: dict, suite_name: Optional[str] = None) -> dict:
+    """Normalize unified `eval` block while preserving 100% backward compatibility with legacy top-level fields."""
+    raw_eval = raw_req.get("eval")
+    spec: dict = copy.deepcopy(raw_eval) if isinstance(raw_eval, dict) else {}
+
+    if "expected_tool_call" not in spec and "expected_tool_call" in raw_req:
+        spec["expected_tool_call"] = raw_req.get("expected_tool_call")
+
+    if "subcategory" not in spec and raw_req.get("subcategory"):
+        spec["subcategory"] = raw_req["subcategory"]
+
+    verifiers: list[str] = []
+    if isinstance(spec.get("verifier"), str) and spec["verifier"]:
+        verifiers.append(spec["verifier"])
+    for v in spec.get("verifiers") or []:
+        if isinstance(v, str) and v and v not in verifiers:
+            verifiers.append(v)
+    for legacy_field in ("check_type", "badpattern_checks"):
+        for v in raw_req.get(legacy_field) or []:
+            if isinstance(v, str) and v and v not in verifiers:
+                verifiers.append(v)
+    spec["verifiers"] = verifiers
+
+    if "params" not in spec and isinstance(raw_req.get("scenario_check"), dict):
+        spec["params"] = copy.deepcopy(raw_req["scenario_check"])
+
+    if "judge" not in spec and isinstance(raw_req.get("judge_config"), dict):
+        jcfg = copy.deepcopy(raw_req["judge_config"])
+        if "subcategory" not in spec and jcfg.get("subcategory_key"):
+            spec["subcategory"] = jcfg.pop("subcategory_key")
+        if "label" not in spec and jcfg.get("subcategory_label"):
+            spec["label"] = jcfg.pop("subcategory_label")
+        spec["judge"] = jcfg
+
+    if not spec.get("subcategory") and verifiers:
+        primary = verifiers[0]
+        if primary in {"scenario_check", "repeat_n_gram"}:
+            spec["subcategory"] = primary
+    return spec
 
 
 def compute_hash(obj: dict) -> str:
@@ -36,6 +97,8 @@ VALIDATOR_REGISTRY = {
     "contains_russian_characters_unicode": RussianCharactersValidator,
     "repeat_n_gram": RepeatNGramValidator,
     "scenario_check": ScenarioCheckValidator,
+    "pattern_check": PatternCheckValidator,
+    "badpattern": BadpatternValidator,
 }
 
 
@@ -60,6 +123,8 @@ class ValidatorRunner:
         openrouter_provider: Optional[str] = None,
         api_format: str = "openai",
         default_headers: Optional[dict] = None,
+        suite: str = "all",
+        judge_config: Optional[JudgeRuntimeConfig] = None,
     ):
         self.model = model
         self.base_url = base_url
@@ -77,6 +142,8 @@ class ValidatorRunner:
         self.openrouter_provider = openrouter_provider
         self.api_format = api_format
         self.default_headers = default_headers or {}
+        self.suite = suite or "all"
+        self.llm_judge = AsyncLLMJudge(judge_config)
         
         # Validators management
         # If no validators specified, use default ToolCallsValidator
@@ -106,23 +173,9 @@ class ValidatorRunner:
     def _is_error_only_reasoning_response(response: dict) -> bool:
         """
         Default detection: check if response contains only reasoning, with empty content and tool_calls.
-        This check should always be performed regardless of check_type.
+        Only evaluated on successful responses.
         """
-        try:
-            if not response or "choices" not in response or not response["choices"]:
-                return False
-            message = response["choices"][0].get("message") or {}
-            reasoning = message.get("reasoning_content") or message.get("reasoning") or ""
-            content = message.get("content") or ""
-            tool_calls = message.get("tool_calls")
-            # Compatible with None / [] / non-list cases
-            if isinstance(tool_calls, list):
-                has_tool_calls = len(tool_calls) > 0
-            else:
-                has_tool_calls = bool(tool_calls)
-            return bool(reasoning) and (not content) and (not has_tool_calls)
-        except Exception:
-            return False
+        return is_error_only_reasoning_response(response)
     
     def add_validator(self, validator: BaseValidator):
         """Add a new validator to the runner."""
@@ -212,29 +265,109 @@ class ValidatorRunner:
         if self.stream:
             req["stream"] = True
         # Remove custom fields, do not pass to API
-        req.pop("check_type", None)
-        req.pop("expected_tool_call", None)
-        req.pop("scenario_check", None)
+        for field in CUSTOM_REQUEST_FIELDS:
+            req.pop(field, None)
         return req
 
-    def read_jsonl(self, file_path: str) -> list[dict]:
-        """Load and prepare JSONL requests, compute hash."""
-        requests = []
+    @staticmethod
+    def _infer_suite(raw_req: dict, default_suite: Optional[str] = None) -> str:
+        explicit = raw_req.get("suite")
+        if explicit in SUITE_ORDER:
+            return explicit
+        if default_suite in SUITE_ORDER:
+            return default_suite
+        eval_spec = normalize_eval_spec(raw_req)
+        check_types = set(eval_spec.get("verifiers") or [])
+        if "contains_russian_characters_unicode" in check_types:
+            return "language"
+        if check_types & {"scenario_check", "repeat_n_gram", "pattern_check", "llm_judge", "badpattern"}:
+            return "badpattern"
+        if eval_spec.get("subcategory") and eval_spec.get("expected_tool_call") is None:
+            return "badpattern"
+        return "toolcall"
+
+    def _load_single_jsonl(
+        self,
+        file_path: str,
+        *,
+        default_suite: Optional[str] = None,
+        start_index: int = 1,
+    ) -> list[dict]:
+        items: list[dict] = []
+        idx = start_index
         with megfile.smart_open(file_path, "r", encoding="utf-8") as f:
             for line_num, line in enumerate(f, 1):
+                stripped = line.strip()
+                if not stripped:
+                    continue
                 try:
-                    raw_req = json.loads(line.strip())
+                    raw_req = json.loads(stripped)
+                    inferred_suite = self._infer_suite(raw_req, default_suite=default_suite)
+                    if self.suite != "all" and inferred_suite != self.suite:
+                        continue
+                    raw_req.setdefault("suite", inferred_suite)
+                    raw_req.setdefault("case_id", f"{inferred_suite}-{line_num:04d}")
+                    eval_spec = normalize_eval_spec(raw_req, inferred_suite)
                     prepared_req = self.prepare_request(raw_req)
-                    requests.append(
+                    items.append(
                         {
-                            "data_index": line_num,
+                            "data_index": idx,
+                            "case_id": raw_req["case_id"],
+                            "suite": inferred_suite,
+                            "eval": eval_spec,
                             "raw": raw_req,
                             "prepared": prepared_req,
                             "hash": compute_hash(prepared_req),
                         }
                     )
+                    idx += 1
                 except json.JSONDecodeError as e:
-                    logger.error(f"Error parsing line {line_num}: {e}")
+                    logger.error(f"Error parsing {file_path} line {line_num}: {e}")
+        return items
+
+    def read_jsonl(self, file_path: str) -> list[dict]:
+        """Load and prepare JSONL requests from a single file or a 3-suite cases/ directory."""
+        p = Path(file_path)
+        requests: list[dict] = []
+        if p.is_dir():
+            suites = [self.suite] if self.suite in SUITE_ORDER else list(SUITE_ORDER)
+            next_idx = 1
+            for s in suites:
+                suite_file = p / f"{s}.jsonl"
+                if not suite_file.is_file():
+                    continue
+                loaded = self._load_single_jsonl(
+                    str(suite_file),
+                    default_suite=s,
+                    start_index=next_idx,
+                )
+                requests.extend(loaded)
+                next_idx += len(loaded)
+        else:
+            requests = self._load_single_jsonl(file_path)
+
+        if self.debug and len(requests) > 10:
+            # Preserve coverage across all active suites in debug mode (up to 10 total)
+            by_suite: dict[str, list[dict]] = defaultdict(list)
+            for item in requests:
+                by_suite[item["suite"]].append(item)
+            selected: list[dict] = []
+            for s in ("badpattern", "language"):
+                if by_suite.get(s):
+                    selected.append(by_suite[s][0])
+            remaining = 10 - len(selected)
+            selected = by_suite.get("toolcall", [])[:remaining] + selected
+            if len(selected) < 10:
+                seen_ids = {id(x) for x in selected}
+                for item in requests:
+                    if id(item) not in seen_ids:
+                        selected.append(item)
+                        if len(selected) >= 10:
+                            break
+            for new_i, item in enumerate(selected, 1):
+                item["data_index"] = new_i
+            requests = selected
+
         return requests
 
     def read_result_jsonl(self, file_path: str) -> list[dict]:
@@ -378,8 +511,14 @@ class ValidatorRunner:
             duration_ms = int((time.time() - start_time) * 1000)
 
             # Base result
+            raw_meta = prepared_req.get("raw", {})
+            suite_name = prepared_req.get("suite") or self._infer_suite(raw_meta)
+            eval_spec = prepared_req.get("eval") or normalize_eval_spec(raw_meta, suite_name)
+            case_id = prepared_req.get("case_id") or raw_meta.get("case_id") or f"{suite_name}-{data_index:04d}"
             result = {
                 "data_index": data_index,
+                "case_id": case_id,
+                "suite": suite_name,
                 "request": prepared_req["prepared"],
                 "response": response,
                 "status": status,
@@ -388,8 +527,10 @@ class ValidatorRunner:
                 "duration_ms": duration_ms,
                 "hash": prepared_req["hash"],
                 "provider": response.get("provider", ''),
-                "expected_tool_call": prepared_req.get("raw", {}).get("expected_tool_call"),
+                "expected_tool_call": eval_spec.get("expected_tool_call"),
             }
+            if eval_spec.get("subcategory"):
+                result["subcategory"] = eval_spec["subcategory"]
             
             # Extract finish_reason and content for backward compatibility
             resp_content = None
@@ -400,28 +541,44 @@ class ValidatorRunner:
                 message = choice.get("message", {})
                 resp_content = message.get("content")
             
-            # Always perform 'Error Only Reasoning' detection regardless of check_type
-            result["error_only_reasoning_checked"] = 1
-            result["error_only_reasoning"] = self._is_error_only_reasoning_response(response)
+            # Only perform 'Error Only Reasoning' detection on successful responses
+            if status == "success":
+                result["error_only_reasoning_checked"] = 1
+                result["error_only_reasoning"] = self._is_error_only_reasoning_response(response)
+            else:
+                result["error_only_reasoning_checked"] = 0
+                result["error_only_reasoning"] = False
+
+            # Single-case mutual exclusion: if a badpattern case already hit Error-Only-Reasoning,
+            # skip content-based badpattern validators so one empty reply is never double-penalized.
+            if suite_name == "badpattern" and result["error_only_reasoning"]:
+                return result
             
-            # Determine which validators to use based on check_type
-            check_types = prepared_req.get("raw", {}).get("check_type", [])
+            # Determine which synchronous validators to run in Phase 1 (llm_judge runs asynchronously in Phase 2)
+            check_types = [v for v in (eval_spec.get("verifiers") or []) if v != "llm_judge"]
+            has_llm_judge = "llm_judge" in (eval_spec.get("verifiers") or [])
             validators_to_run = []
             
             if check_types:
-                # If check_type is specified, use corresponding validators
                 for check_type in check_types:
-                    if check_type in VALIDATOR_REGISTRY:
+                    if check_type == "pattern_check":
+                        validators_to_run.append(PatternCheckValidator(eval_spec))
+                    elif check_type in VALIDATOR_REGISTRY:
                         validator_class = VALIDATOR_REGISTRY[check_type]
-                        # Create validator instance (if it's a class)
                         if isinstance(validator_class, type):
                             validators_to_run.append(validator_class())
                         else:
                             validators_to_run.append(validator_class)
                     else:
-                        logger.warning(f"Unknown check_type: {check_type}")
+                        logger.warning(f"Unknown verifier: {check_type}")
+            elif has_llm_judge:
+                validators_to_run = []
+            elif suite_name == "language":
+                validators_to_run = [RussianCharactersValidator()]
+            elif suite_name == "badpattern":
+                validators_to_run = []
             else:
-                # If no check_type specified, use default validator list
+                # toolcall suite uses default validator list
                 validators_to_run = self.validators
             
             # Run selected validators and merge their results
@@ -476,6 +633,26 @@ class ValidatorRunner:
 
         self.results.sort(key=lambda r: r["data_index"])
 
+        # Phase 2: Asynchronous LLM Judge pass over pending llm_judge cases (decoupled from target latency & semaphore)
+        eval_by_idx = {req["data_index"]: req.get("eval") or {} for req in all_requests}
+        judge_items: list[tuple[dict, dict]] = []
+        for row in self.results:
+            espec = eval_by_idx.get(row.get("data_index")) or {}
+            if "llm_judge" not in (espec.get("verifiers") or []):
+                continue
+            # Skip already-judged cached rows in incremental mode
+            if self.incremental and (
+                isinstance(row.get("badpattern_checks_results"), dict)
+                and any(v.get("checked") for v in row["badpattern_checks_results"].values() if isinstance(v, dict))
+                or row.get("language_following_checked") is True
+            ):
+                continue
+            judge_items.append((row, espec))
+
+        if judge_items:
+            logger.info(f"Running Phase-2 LLM Judge on {len(judge_items)} cases (concurrency={self.llm_judge.config.concurrency})...")
+            await self.llm_judge.evaluate_batch(judge_items)
+
         # Save results
         with megfile.smart_open(self.output_file, "w", encoding="utf-8") as f:
             for r in self.results:
@@ -490,79 +667,77 @@ class ValidatorRunner:
         logger.info(f"Summary saved to {self.summary_file}")
 
     def compute_summary(self):
-        """Compute summary from all results using all validators."""
+        """Compute summary from all results using all validators.
+
+        Query-Success-Rate is computed independently across all attempted cases;
+        every other metric excludes failed cases (status != 'success') from both
+        numerator and denominator.
+        """
+        total_cases = len(self.results)
+        effective_all_count = self.all_request_count if self.all_request_count >= total_cases else total_cases
         summary = {
             "model": self.model,
+            "total_case_count": total_cases,
             "success_count": 0,
             "failure_count": 0,
-            "all_count": self.all_request_count,
+            "all_count": effective_all_count,
+            "suite_counts": {},
         }
         
-        # Basic statistics
+        # Basic statistics (overall + per suite)
+        suite_stats: dict[str, dict[str, int]] = defaultdict(lambda: {"total": 0, "success": 0, "failed": 0})
         for r in self.results:
             status = r.get("status")
+            s_name = r.get("suite") or self._infer_suite(r)
+            suite_stats[s_name]["total"] += 1
             if status == "success":
                 summary["success_count"] += 1
+                suite_stats[s_name]["success"] += 1
             else:
                 summary["failure_count"] += 1
+                suite_stats[s_name]["failed"] += 1
+        summary["suite_counts"] = dict(suite_stats)
         
         # Collect all validator types that were used
         used_validators = set()
         for r in self.results:
-            # Determine which validators were used based on result fields
-            if "tool_calls_finish_reason" in r:
+            if "tool_calls_finish_reason" in r or r.get("suite") == "toolcall":
                 used_validators.add("tool_calls")
-            if "language_following_checked" in r:
+            if "language_following_checked" in r or r.get("suite") == "language":
                 used_validators.add("contains_russian_characters_unicode")
             if "error_repeating_checked" in r:
                 used_validators.add("repeat_n_gram")
             if "scenario_check_checked" in r:
                 used_validators.add("scenario_check")
         
-        # Compute summary for each used validator
-        # Compute summary for each used validator
+        # Compute summary for each used validator (strictly over status == 'success')
         for validator_type in used_validators:
             if validator_type in VALIDATOR_REGISTRY:
                 validator_class = VALIDATOR_REGISTRY[validator_type]
-                # Create validator instance
-                # Create validator instance
-                if isinstance(validator_class, type):
-                    validator = validator_class()
-                else:
-                    validator = validator_class
-                
+                validator = validator_class() if isinstance(validator_class, type) else validator_class
                 try:
                     validator_summary = validator.compute_summary(self.results)
                     summary.update(validator_summary)
                 except Exception as e:
                     logger.error(f"Failed to compute summary for validator {validator_type}: {e}")
         
-        # Summarize 'Error Only Reasoning' metrics (always checked by default)
+        # Summarize unified Badpattern_Rate (Error-Only-Reasoning + Scenario-Check + extensible checks)
         try:
-            total_checked = len(self.results)
-            error_count = 0
-            for r in self.results:
-                # Recompute for compatibility with historical results in incremental mode
-                if self._is_error_only_reasoning_response(r.get("response")):
-                    error_count += 1
-            summary["error_only_reasoning_checked_count"] = total_checked
-            summary["error_only_reasoning_count"] = error_count
-            summary["error_only_reasoning_rate"] = (error_count / total_checked) if total_checked > 0 else 0.0
+            summary.update(compute_badpattern_summary(self.results))
         except Exception as e:
-            logger.error(f"Failed to compute summary for error_only_reasoning: {e}")
+            logger.error(f"Failed to compute summary for badpattern: {e}")
         
-        # Compute stability metric: success rate
+        # Compute stability metric: Query-Success-Rate (standalone)
         if summary["all_count"] > 0:
-            summary["success_rate"] = round(summary["success_count"] / summary["all_count"], 2)
+            summary["success_rate"] = round(summary["success_count"] / summary["all_count"], 4)
         else:
             summary["success_rate"] = 0.0
         
-        # Compute tool calls match rate: (matched / expected_tool_call_total_count)
-        # matched = tool_calls_finish_tool_calls (TP) + stop_finish_stop (TN)
+        # Compute tool calls match rate strictly over successful toolcall cases
         if "tool_calls_finish_tool_calls" in summary:
             matched = summary.get("tool_calls_finish_tool_calls", 0) + summary.get("stop_finish_stop", 0)
-            denominator = summary.get("expected_tool_call_total_count") or summary["success_count"]
-            summary["tool_calls_match_rate"] = round(matched / denominator, 4) if denominator > 0 else 0.0
+            denominator = summary.get("expected_tool_call_total_count", 0)
+            summary["tool_calls_match_rate"] = round(matched / denominator, 4) if denominator > 0 else None
         
         self.summary = summary
 
@@ -576,13 +751,18 @@ async def main():
 
     parser.add_argument(
         "file_path",
+        nargs="?",
+        default="cases",
         help=(
-            "Path to the test set file in JSONL format.\n"
-            "Example line in JSONL:\n"
-            '  {"messages":[{"role":"system","content":"You are a helpful assistant."},\n'
-            '               {"role":"user","content":"Find info about company X"}],\n'
-            '   "tools":[{"type":"function","function":{"name":"search","parameters":{"query":"company X"}}}]}\n\n'
+            "Path to the cases directory (containing toolcall.jsonl, badpattern.jsonl, language.jsonl) "
+            "or a single JSONL test set file (default: cases)."
         ),
+    )
+    parser.add_argument(
+        "--suite",
+        choices=["all", "toolcall", "badpattern", "language"],
+        default="all",
+        help="Case suite to execute (default: all).",
     )
     parser.add_argument(
         "--model",
@@ -648,6 +828,12 @@ async def main():
             "Existing successful results are preserved, summary will be recalculated."
         ),
     )
+    parser.add_argument("--judge-base-url", type=str, default=None, help="Judge LLM API base URL (or env JUDGE_BASE_URL)")
+    parser.add_argument("--judge-api-key", type=str, default=None, help="Judge LLM API key (or env JUDGE_API_KEY)")
+    parser.add_argument("--judge-model", type=str, default=None, help="Primary Judge model (or env JUDGE_MODEL)")
+    parser.add_argument("--judge-fallback-model", type=str, default=None, help="Fallback Judge model (or env JUDGE_FALLBACK_MODEL)")
+    parser.add_argument("--judge-max-tokens", type=int, default=None, help="Max tokens for Judge model (default: 32768)")
+    parser.add_argument("--judge-concurrency", type=int, default=None, help="Concurrency for Phase-2 Judge calls (default: 10)")
 
     args = parser.parse_args()
 
@@ -684,6 +870,15 @@ async def main():
     # Use ToolCallsValidator by default, can add more validators here
     validators = [ToolCallsValidator()]
 
+    judge_cfg = JudgeRuntimeConfig.from_env(
+        base_url=args.judge_base_url,
+        api_key=args.judge_api_key,
+        model=args.judge_model,
+        fallback_model=args.judge_fallback_model,
+        max_tokens=args.judge_max_tokens,
+        concurrency=args.judge_concurrency,
+    )
+
     runner = ValidatorRunner(
         model=args.model,
         base_url=args.base_url,
@@ -697,6 +892,8 @@ async def main():
         incremental=args.incremental,
         validators=validators,
         default_headers=default_headers,
+        suite=args.suite,
+        judge_config=judge_cfg,
     )
     await runner.validate_file(args.file_path)
 

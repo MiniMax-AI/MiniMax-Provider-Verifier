@@ -1,7 +1,5 @@
 import json
 
-from jsonschema import validate, ValidationError
-
 from validator import BaseValidator
 
 # Common command prefixes that indicate a merged argument when followed by a space
@@ -117,6 +115,14 @@ class ToolCallsValidator(BaseValidator):
         }
 
         for r in results:
+            if r.get("status") != "success":
+                continue
+            suite = r.get("suite")
+            if suite is not None and suite != "toolcall":
+                continue
+            if r.get("scenario_check_checked") or r.get("language_following_checked"):
+                continue
+
             finish_reason = r.get("tool_calls_finish_reason")
             tool_calls_valid = r.get("tool_calls_valid")
             tool_calls_count = r.get("tool_calls_count", 0)
@@ -165,6 +171,8 @@ class ToolCallsValidator(BaseValidator):
 
     def validate_tool_call(self, tool_call: dict, tools: list[dict]) -> bool:
         """Validate tool call arguments against schema."""
+        from jsonschema import ValidationError, validate
+
         try:
             tool_name = tool_call["function"]["name"]
             schema = next(

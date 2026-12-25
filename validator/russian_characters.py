@@ -23,11 +23,12 @@ class RussianCharactersValidator(BaseValidator):
             "language_following_valid": None,
         }
 
-        if status != "success" or not resp_content:
+        if status != "success":
             return result
 
+        text = (resp_content or "").strip()
         result["language_following_checked"] = True
-        result["language_following_valid"] = not_contains_russian_characters_unicode(resp_content)
+        result["language_following_valid"] = bool(text) and not_contains_russian_characters_unicode(text)
 
         return result
 
@@ -39,6 +40,8 @@ class RussianCharactersValidator(BaseValidator):
         }
 
         for r in results:
+            if r.get("status") != "success":
+                continue
             if r.get("language_following_checked"):
                 summary["language_following_checked_count"] += 1
                 if r.get("language_following_valid"):
