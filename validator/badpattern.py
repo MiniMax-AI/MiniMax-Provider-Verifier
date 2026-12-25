@@ -14,6 +14,7 @@ SUBCATEGORY_REGISTRY: dict[str, tuple[str, str]] = {
     "tool_tag_leak": ("Tool-Tag-Leak-Error-Rate", "工具标签漏入正文"),
     "special_token_leak": ("Special-Token-Leak-Error-Rate", "特殊Token泄露"),
     "long_context_needle": ("Long-Context-Needle-Error-Rate", "长文本捞针漏检"),
+    "instruction_following": ("Instruction-Following-Error-Rate", "指令遵循违背"),
 }
 
 SUBCATEGORY_LABELS: dict[str, str] = {

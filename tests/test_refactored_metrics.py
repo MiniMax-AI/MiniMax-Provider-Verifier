@@ -30,13 +30,22 @@ class RefactoredMetricsTest(unittest.TestCase):
         lg = [json.loads(x) for x in (cases_dir / "language.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
 
         self.assertEqual(len(tc), 99)
-        self.assertEqual(len(bp), 12)
+        self.assertEqual(len(bp), 22)
         self.assertEqual(len(lg), 2)
         self.assertTrue(all(r["suite"] == "toolcall" and r["eval"]["expected_tool_call"] in (True, False) for r in tc))
         self.assertTrue(all(r["suite"] == "badpattern" and "expected_tool_call" not in r and "subcategory" in r["eval"] for r in bp))
         niah_cases = [r for r in bp if r["eval"]["subcategory"] == "long_context_needle"]
         self.assertEqual(len(niah_cases), 11)
         self.assertTrue(all(r.get("max_tokens") == 65536 and r.get("temperature") == 0.7 for r in niah_cases))
+        if_cases = [r for r in bp if r["eval"]["subcategory"] == "instruction_following"]
+        self.assertEqual(len(if_cases), 10)
+        self.assertTrue(all(
+            r["eval"].get("verifier") == "llm_judge"
+            and bool((r["eval"].get("judge") or {}).get("rubric", "").strip())
+            and r.get("max_tokens") == 32768
+            and r.get("temperature") == 1.0
+            for r in if_cases
+        ))
         self.assertTrue(all(r["suite"] == "language" and "verifier" in r["eval"] for r in lg))
 
     def test_failed_requests_only_affect_query_success_rate(self):
