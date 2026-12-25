@@ -249,10 +249,10 @@ def calculate_metrics(data: Dict, expected_tool_call_stats: dict = None) -> Dict
     """
     metrics = {}
     
-    # 1. Query-Success-Rate = success_count / all_count
-    all_count = data.get('all_count', 0)
+    # 1. Query-Success-Rate uses the input query count when available.
+    query_count = data.get('query_count', data.get('all_count', 0))
     success_count = data.get('success_count', 0)
-    metrics['Query-Success-Rate'] = success_count / all_count if all_count > 0 else 0
+    metrics['Query-Success-Rate'] = success_count / query_count if query_count > 0 else 0
     
     # 2. ToolCalls-Match-Rate = (tool_calls_finish_tool_calls + stop_finish_stop) / expected_tool_call_total_count
     #    Denominator prioritizes expected_tool_call label count from sample.jsonl
@@ -317,7 +317,11 @@ def print_file_metrics(file_path: str, data: Dict, metrics: Dict):
     print(f"Model: {model}")
     print(f"{'-'*80}")
     print(f"Raw Data:")
-    print(f"  - Total queries (all_count): {data.get('all_count', 0)}")
+    if 'query_count' in data:
+        print(f"  - Total queries (query_count): {data['query_count']}")
+        print(f"  - Verifier attempts (all_count): {data.get('all_count', 0)}")
+    else:
+        print(f"  - Legacy denominator (all_count): {data.get('all_count', 0)}")
     print(f"  - Success count (success_count): {data.get('success_count', 0)}")
     print(f"  - Failure count (failure_count): {data.get('failure_count', 0)}")
     print(f"  - ToolCalls finish count (tool_calls_finish_tool_calls): {data.get('tool_calls_finish_tool_calls', 0)}")
