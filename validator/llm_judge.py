@@ -409,7 +409,8 @@ class AsyncLLMJudge:
                         detail = parsed["reason"]
                         if parsed["evidence"]:
                             detail = f"{detail}（片段：{parsed['evidence']}）" if detail else parsed["evidence"]
-                    _record(True, hit, f"llm_judge:{target_model}", detail=detail)
+                    source_tag = "llm_judge" if attempt_idx == 0 or target_model == self.config.model else "llm_judge:fallback"
+                    _record(True, hit, source_tag, detail=detail)
                     return
                 except Exception as exc:
                     last_err = exc

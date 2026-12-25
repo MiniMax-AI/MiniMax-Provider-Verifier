@@ -270,7 +270,7 @@ class LLMJudgeTest(unittest.TestCase):
         entry = row["badpattern_checks_results"]["Fake-Tool-Output-Error-Rate"]
         self.assertTrue(entry["checked"])
         self.assertTrue(entry["hit"])
-        self.assertEqual(entry["source"], "llm_judge:judge-fallback")
+        self.assertEqual(entry["source"], "llm_judge:fallback")
 
         # When ALL judge attempts fail, checked=False so target provider is NOT penalized
         judge_fail = AsyncLLMJudge(cfg)

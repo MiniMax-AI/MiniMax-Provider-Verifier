@@ -1,63 +1,96 @@
 {
-  "model": "MiniMax-M3.1-Flash",
-  "success_count": 102,
-  "failure_count": 0,
-  "all_count": 102,
-  "language_following_checked_count": 2,
-  "language_following_valid_count": 2,
-  "language_following_invalid_count": 0,
-  "tool_calls_finish_tool_calls": 84,
-  "tool_calls_finish_stop": 0,
-  "stop_finish_tool_calls": 1,
-  "stop_finish_stop": 14,
-  "tool_calls_finish_others": 0,
-  "tool_calls_finish_others_detail": {},
-  "expected_tool_call_total_count": 99,
-  "tool_calls_schema_validation_error_count": 1,
-  "tool_calls_successful_count": 83,
-  "tool_calls_total_count": 188,
-  "tool_calls_count_distribution": {
-    "2": 19,
-    "1": 32,
-    "3": 22,
-    "4": 8,
-    "5": 2,
-    "7": 1
-  },
-  "scenario_check_checked_count": 1,
-  "scenario_check_valid_count": 1,
-  "scenario_check_invalid_count": 0,
-  "scenario_check_pass_rate": 1.0,
-  "error_only_reasoning_checked_count": 102,
-  "error_only_reasoning_count": 0,
-  "error_only_reasoning_rate": 0.0,
-  "success_rate": 1.0,
-  "tool_calls_match_rate": 0.9899,
-  "total_case_count": 102,
-  "badpattern_hit_count": 0,
-  "badpattern_expected_count": 103,
-  "badpattern_rate": 0.0,
-  "badpattern_details": {
-    "Error-Only-Reasoning-Rate": 0.0,
-    "Scenario-Check-Error-Rate": 0.0
-  },
-  "scenario_check_error_count": 0,
-  "scenario_check_error_rate": 0.0,
-  "badpattern_subcategories": [
-    {
-      "key": "Error-Only-Reasoning-Rate",
-      "label": "纯错误推理",
-      "hit_count": 0,
-      "expected_count": 102,
-      "error_rate": 0.0
+    "model": "MiniMax-M3.1-Flash",
+    "total_case_count": 122,
+    "success_count": 122,
+    "failure_count": 0,
+    "all_count": 122,
+    "suite_counts": {
+        "toolcall": {
+            "total": 99,
+            "success": 99,
+            "failed": 0
+        },
+        "badpattern": {
+            "total": 21,
+            "success": 21,
+            "failed": 0
+        },
+        "language": {
+            "total": 2,
+            "success": 2,
+            "failed": 0
+        }
     },
-    {
-      "key": "Scenario-Check-Error-Rate",
-      "label": "场景参数顺序",
-      "hit_count": 0,
-      "expected_count": 1,
-      "error_rate": 0.0,
-      "pass_rate": 1.0
-    }
-  ]
+    "scenario_check_checked_count": 1,
+    "scenario_check_valid_count": 1,
+    "scenario_check_invalid_count": 0,
+    "scenario_check_pass_rate": 1.0,
+    "tool_calls_finish_tool_calls": 84,
+    "tool_calls_finish_stop": 0,
+    "stop_finish_tool_calls": 1,
+    "stop_finish_stop": 14,
+    "tool_calls_finish_others": 0,
+    "tool_calls_finish_others_detail": {},
+    "expected_tool_call_total_count": 99,
+    "tool_calls_schema_validation_error_count": 1,
+    "tool_calls_successful_count": 83,
+    "tool_calls_total_count": 188,
+    "tool_calls_count_distribution": {
+        "2": 19,
+        "1": 32,
+        "3": 22,
+        "4": 8,
+        "5": 2,
+        "7": 1
+    },
+    "language_following_checked_count": 2,
+    "language_following_valid_count": 2,
+    "language_following_invalid_count": 0,
+    "error_only_reasoning_checked_count": 122,
+    "error_only_reasoning_count": 0,
+    "error_only_reasoning_rate": 0.0,
+    "scenario_check_error_count": 0,
+    "scenario_check_error_rate": 0.0,
+    "badpattern_hit_count": 3,
+    "badpattern_expected_count": 143,
+    "badpattern_rate": 0.02097902097902098,
+    "badpattern_details": {
+        "Error-Only-Reasoning-Rate": 0.0,
+        "Scenario-Check-Error-Rate": 0.0,
+        "Long-Context-Needle-Error-Rate": 0.0,
+        "Instruction-Following-Error-Rate": 0.3333333333333333
+    },
+    "badpattern_subcategories": [
+        {
+            "key": "Error-Only-Reasoning-Rate",
+            "label": "纯错误推理",
+            "hit_count": 0,
+            "expected_count": 122,
+            "error_rate": 0.0
+        },
+        {
+            "key": "Scenario-Check-Error-Rate",
+            "label": "场景参数顺序",
+            "hit_count": 0,
+            "expected_count": 1,
+            "error_rate": 0.0,
+            "pass_rate": 1.0
+        },
+        {
+            "key": "Long-Context-Needle-Error-Rate",
+            "label": "长文本捞针漏检",
+            "hit_count": 0,
+            "expected_count": 11,
+            "error_rate": 0.0
+        },
+        {
+            "key": "Instruction-Following-Error-Rate",
+            "label": "指令遵循违背",
+            "hit_count": 3,
+            "expected_count": 9,
+            "error_rate": 0.3333333333333333
+        }
+    ],
+    "success_rate": 1.0,
+    "tool_calls_match_rate": 0.9899
 }
