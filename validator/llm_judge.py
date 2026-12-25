@@ -207,9 +207,10 @@ def build_judge_messages(
     cand_msg = choice.get("message") or {}
     cand_content = _crop_middle(str(cand_msg.get("content") or ""), 12000)
     cand_tcs = cand_msg.get("tool_calls") or []
+    cand_tcs_limit = int(judge_cfg.get("max_tool_calls_chars") or 16000)
     cand_lines = [
         f"finish_reason: {finish_reason}",
-        f"tool_calls: {json.dumps(cand_tcs, ensure_ascii=False)[:4000]}",
+        f"tool_calls: {_crop_middle(json.dumps(cand_tcs, ensure_ascii=False), cand_tcs_limit)}",
     ]
     if judge_cfg.get("include_reasoning"):
         cand_reasoning = cand_msg.get("reasoning_content") or cand_msg.get("reasoning") or ""

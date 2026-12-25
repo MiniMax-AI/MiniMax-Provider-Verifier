@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -21,6 +22,7 @@ from validator import (
     evaluate_precheck,
     parse_judge_output,
 )
+from validator.llm_judge import build_judge_messages
 from verify import ValidatorRunner, normalize_eval_spec
 
 
@@ -307,6 +309,32 @@ class LLMJudgeTest(unittest.TestCase):
         self.assertFalse(row["language_following_checked"])
         self.assertIsNone(row["language_following_valid"])
         self.assertEqual(row["language_following_source"], "skipped_no_judge_key")
+
+    def test_build_judge_messages_preserves_long_tool_calls_arguments(self):
+        long_code = "x = 1\n" * 1200 + "TAIL_VIOLATION_MARKER = True"
+        response = {
+            "choices": [
+                {
+                    "finish_reason": "tool_calls",
+                    "message": {
+                        "content": "",
+                        "tool_calls": [
+                            {
+                                "id": "call_1",
+                                "type": "function",
+                                "function": {"name": "Edit", "arguments": json.dumps({"new_string": long_code})},
+                            }
+                        ],
+                    },
+                }
+            ]
+        }
+        msgs = build_judge_messages(
+            {"messages": [{"role": "user", "content": "不要修改代码"}]},
+            response,
+            {"rubric": "修改代码判 HIT"},
+        )
+        self.assertIn("TAIL_VIOLATION_MARKER = True", msgs[1]["content"])
 
 
 if __name__ == "__main__":
