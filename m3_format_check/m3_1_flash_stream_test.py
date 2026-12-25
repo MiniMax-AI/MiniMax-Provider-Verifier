@@ -1172,6 +1172,60 @@ class TestSSEStream:
             f"02_20 reasoning_tokens outside completion_tokens: {usage!r}"
         )
 
+    def test_02_26_reasoning_content_and_tool_calls_not_coexist_in_chunk(self):
+        """A delta with tool_calls carries no reasoning_content, checked over 10 runs.
+
+        The prompt asks for reasoning followed directly by a tool call, so the stream
+        crosses the reasoning-to-tool-call boundary. A reasoning tail merged into a
+        tool-call delta only appears on some responses, so the request is sent 10 times
+        and the first violating run fails the case. reasoning_content must be absent or
+        null; an empty string counts as present. Skip if no choice emits non-empty
+        reasoning followed by a tool call within the same response.
+        """
+        payload = {
+            "messages": oai_simple_messages(
+                "Think step by step: which planet in the solar system has the most known moons? "
+                "Then call echo with text set to that planet's name. "
+                "Do not write any text before or after the tool call."
+            ),
+            "tools": [ECHO_TOOL],
+            "reasoning_effort": "high",
+        }
+        run_count = 10
+        reasoning_runs = tool_runs = transition_runs = 0
+        for run_idx in range(1, run_count + 1):
+            result = oai_chat(copy.deepcopy(payload), stream=True)
+            assert_oai_stream_success(result)
+
+            reasoning_choices = set()
+            saw_tool = saw_transition = False
+            for idx, chunk in enumerate(stream_data_chunks(result)):
+                for choice in chunk.get("choices") or []:
+                    index = choice.get("index", 0)
+                    delta = choice.get("delta") or {}
+                    reasoning = delta.get("reasoning_content")
+                    if delta.get("tool_calls"):
+                        assert reasoning is None, (
+                            f"02_26 run {run_idx} of {run_count} trace_id={result.get('trace_id')} "
+                            f"chunk={idx} choice={index}: tool_calls and reasoning_content "
+                            f"in the same delta: {delta!r}"
+                        )
+                        saw_tool = True
+                        if index in reasoning_choices:
+                            saw_transition = True
+                    elif reasoning:
+                        reasoning_choices.add(index)
+
+            reasoning_runs += bool(reasoning_choices)
+            tool_runs += saw_tool
+            transition_runs += saw_transition
+
+        if not transition_runs:
+            pytest.skip(
+                f"02_26 no reasoning-to-tool transition in {run_count} runs "
+                f"(reasoning={reasoning_runs}, tool_calls={tool_runs}, transitions=0)"
+            )
+
 
 class TestGzipRequestBody:
     """Request bodies sent with Content-Encoding: gzip behave like uncompressed ones."""
