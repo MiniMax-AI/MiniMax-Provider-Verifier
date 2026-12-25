@@ -391,68 +391,75 @@ class ValidatorRunner:
                 "request": prepared_req["prepared"],
                 "response": response,
                 "status": status,
-                "finish_reason": None,
                 "last_run_at": datetime.now().isoformat(),
                 "duration_ms": duration_ms,
                 "hash": prepared_req["hash"],
                 "provider": response.get("provider", ''),
-                "expected_tool_call": prepared_req.get("raw", {}).get("expected_tool_call"),
             }
             
-            # Extract finish_reason and content for backward compatibility
-            resp_content = None
-            if response and "choices" in response:
-                choice = response["choices"][0] if response["choices"] else {}
-                result["finish_reason"] = choice.get("finish_reason")
-                # Extract content from response
-                message = choice.get("message", {})
-                resp_content = message.get("content")
-            
-            # Always perform 'Error Only Reasoning' detection regardless of check_type
-            result["error_only_reasoning_checked"] = 1
-            result["error_only_reasoning"] = self._is_error_only_reasoning_response(response)
-            
-            # Determine which validators to use based on check_type
-            check_types = prepared_req.get("raw", {}).get("check_type", [])
-            validators_to_run = []
-            
-            if check_types:
-                # If check_type is specified, use corresponding validators
-                for check_type in check_types:
-                    if check_type in VALIDATOR_REGISTRY:
-                        validator_class = VALIDATOR_REGISTRY[check_type]
-                        # Create validator instance (if it's a class)
-                        if isinstance(validator_class, type):
-                            validators_to_run.append(validator_class())
-                        else:
-                            validators_to_run.append(validator_class)
+            return self._validate_result(prepared_req, result)
+
+    def _validate_result(self, prepared_req: dict, result: dict) -> dict:
+        """Evaluate a response using the current row's validation settings."""
+        response = result["response"]
+        status = result["status"]
+        result["expected_tool_call"] = prepared_req.get("raw", {}).get("expected_tool_call")
+        result["finish_reason"] = None
+
+        # Extract finish_reason and content for backward compatibility
+        resp_content = None
+        if response and "choices" in response:
+            choice = response["choices"][0] if response["choices"] else {}
+            result["finish_reason"] = choice.get("finish_reason")
+            # Extract content from response
+            message = choice.get("message", {})
+            resp_content = message.get("content")
+
+        # Always perform 'Error Only Reasoning' detection regardless of check_type
+        result["error_only_reasoning_checked"] = 1
+        result["error_only_reasoning"] = self._is_error_only_reasoning_response(response)
+
+        # Determine which validators to use based on check_type
+        check_types = prepared_req.get("raw", {}).get("check_type", [])
+        validators_to_run = []
+
+        if check_types:
+            # If check_type is specified, use corresponding validators
+            for check_type in check_types:
+                if check_type in VALIDATOR_REGISTRY:
+                    validator_class = VALIDATOR_REGISTRY[check_type]
+                    # Create validator instance (if it's a class)
+                    if isinstance(validator_class, type):
+                        validators_to_run.append(validator_class())
                     else:
-                        logger.warning(f"Unknown check_type: {check_type}")
-                # A labelled sample counts toward ToolCalls-Match-Rate's
-                # denominator, so it must also be classified by the tool_calls
-                # validator, whatever extra checks it asks for.
-                if prepared_req.get("raw", {}).get("expected_tool_call") is not None and not any(
-                    isinstance(v, ToolCallsValidator) for v in validators_to_run
-                ):
-                    validators_to_run.append(ToolCallsValidator())
-            else:
-                # If no check_type specified, use default validator list
-                validators_to_run = self.validators
-            
-            # Run selected validators and merge their results
-            for validator in validators_to_run:
-                try:
-                    validation_result = validator.validate(
-                        prepared_req["prepared"], 
-                        response, 
-                        status,
-                        resp_content
-                    )
-                    result.update(validation_result)
-                except Exception as e:
-                    logger.error(f"Validator {validator.name} failed: {e}")
-            
-            return result
+                        validators_to_run.append(validator_class)
+                else:
+                    logger.warning(f"Unknown check_type: {check_type}")
+            # A labelled sample counts toward ToolCalls-Match-Rate's
+            # denominator, so it must also be classified by the tool_calls
+            # validator, whatever extra checks it asks for.
+            if prepared_req.get("raw", {}).get("expected_tool_call") is not None and not any(
+                isinstance(v, ToolCallsValidator) for v in validators_to_run
+            ):
+                validators_to_run.append(ToolCallsValidator())
+        else:
+            # If no check_type specified, use default validator list
+            validators_to_run = self.validators
+
+        # Run selected validators and merge their results
+        for validator in validators_to_run:
+            try:
+                validation_result = validator.validate(
+                    prepared_req["prepared"],
+                    response,
+                    status,
+                    resp_content
+                )
+                result.update(validation_result)
+            except Exception as e:
+                logger.error(f"Validator {validator.name} failed: {e}")
+
+        return result
 
     async def validate_file(self, file_path: str):
         """Validate all requests from a file, supports incremental mode."""
@@ -474,8 +481,15 @@ class ValidatorRunner:
             data_index = req["data_index"]
             if self.incremental and h in existing_hash_map:
                 r = existing_hash_map[h]
-                if r.get("status") == "success":
-                    self.results.append({**r, "data_index": data_index})
+                if r.get("status") == "success" and isinstance(r.get("response"), dict):
+                    # Reuse the provider observation, not the previous row's grades.
+                    result = {
+                        key: r[key]
+                        for key in ("response", "status", "last_run_at", "duration_ms", "provider", "hash")
+                        if key in r
+                    }
+                    result.update(data_index=data_index, request=req["prepared"])
+                    self.results.append(self._validate_result(req, result))
                     continue  # skip successful
             tasks.append(self.process_request(req, data_index))
 
