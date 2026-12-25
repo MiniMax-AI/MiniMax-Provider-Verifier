@@ -16,10 +16,15 @@ m3_format_check/
 ├── pytest.ini               # python_files=m3_*_tests.py / timeout=1800s
 ├── requirements.txt         # httpx + pytest + pytest-timeout + pytest-xdist + jsonschema
 ├── logs/                    # 每次运行的 jsonl 日志输出目录(运行时自动生成,已 git 排除)
-├── docs/                    # case 解释(中/英文双语,与 m3_*_tests.py 一一对应)
-│   ├── m3_text_cases.md   / m3_text_cases_en.md    # 文本模态 case 详解
-│   ├── m3_image_cases.md  / m3_image_cases_en.md   # 图像模态 case 详解
-│   └── m3_video_cases.md  / m3_video_cases_en.md   # 视频模态 case 详解
+├── docs/                    # case 解释(中/英文双语,与测试套件一一对应)
+│   ├── m3_text_cases.md   / m3_text_cases_en.md    # M3 文本模态 case 详解
+│   ├── m3_image_cases.md  / m3_image_cases_en.md   # M3 图像模态 case 详解
+│   ├── m3_stream_cases.md / m3_stream_cases_en.md  # M3 流式模态 case 详解
+│   ├── m3_video_cases.md  / m3_video_cases_en.md   # M3 视频模态 case 详解
+│   ├── m4_text_cases.md   / m4_text_cases_en.md    # M4 文本模态 case 详解
+│   ├── m4_image_cases.md  / m4_image_cases_en.md   # M4 图像模态 case 详解
+│   ├── m4_stream_cases.md / m4_stream_cases_en.md  # M4 流式模态 case 详解
+│   └── m4_video_cases.md  / m4_video_cases_en.md   # M4 视频模态 case 详解
 └── fixtures/                # 测试用多媒体素材(总 ~107MB)
     ├── 476117246902419462.mp4    # ~5MB 卡通小马(PONY base64/URL 真实素材 case)
     ├── video_<W>x<H>.mp4         # 5 个固定分辨率(400x300/640x480/1280x720/1920x1080/3840x2160)
@@ -69,8 +74,9 @@ pytest
 pytest m3_text_tests.py
 pytest m3_image_tests.py
 pytest m3_video_tests.py
-# M3.1-Flash 文本套件不在默认收集范围(pytest.ini 只收集 m3_*_tests.py),需显式指定
+# M3.1-Flash / M4 套件不在默认收集范围(pytest.ini 只收集 m3_*_tests.py),需显式指定
 pytest m3_1_flash_text_test.py
+M3_MODEL=MiniMax-M4 pytest m4_text_test.py
 
 # 3c. pytest-xdist 并发(单 modality 内部多 worker)
 pytest m3_text_tests.py -n 8
@@ -79,10 +85,11 @@ pytest m3_text_tests.py -n 8
 pytest m3_image_tests.py::TestImageBase64::test_01_01_base64_image -v
 ```
 
-**概率性用例(M3.1-Flash 套件):** 断言模型输出内容或行为(数张数、识图、是否调用工具、是否思考、缓存命中)的用例带 `probabilistic` 标记,结果在多次运行之间会变化。格式巡检排除它们:
+**概率性用例(M3.1-Flash / M4 套件):** 断言模型输出内容或行为(数张数、识图、是否调用工具、是否思考、缓存命中)的用例带 `probabilistic` 标记,结果在多次运行之间会变化。格式巡检排除它们:
 
 ```bash
 pytest m3_1_flash_text_test.py m3_1_flash_stream_test.py m3_1_flash_image_test.py m3_1_flash_reasoning_effort_tests.py -m "not probabilistic"
+M3_MODEL=MiniMax-M4 pytest m4_text_test.py m4_stream_test.py m4_image_test.py m4_reasoning_effort_tests.py -m "not probabilistic"
 ```
 
 当前标记:文本 10_04、14_06、14_07、14_08、16_11;图像 03_01、07_04、11_04、`test_12_01_count_at_max_acknowledged`、`test_12_02_count_over_max_acknowledged`;reasoning_effort `test_01_01_valid_effort_thinking`、`test_01_09_effort_with_image_thinking`。
