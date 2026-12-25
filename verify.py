@@ -391,7 +391,10 @@ class ValidatorRunner:
                 if request.get("stream", False):
                     return await self._handle_stream_request(request)
                 else:
-                    response = await self.client.chat.completions.create(**request, extra_body=self.extra_body)
+                    effective_extra = {k: v for k, v in (self.extra_body or {}).items() if k not in request}
+                    response = await self.client.chat.completions.create(
+                        **request, extra_body=effective_extra or None
+                    )
                     return "success", response.model_dump()
             except Exception as e:
                 last_error = e
@@ -411,7 +414,10 @@ class ValidatorRunner:
     async def _handle_stream_request(self, request: dict) -> tuple[str, dict]:
         """Handle streaming request."""
         try:
-            stream = await self.client.chat.completions.create(**request, extra_body=self.extra_body)
+            effective_extra = {k: v for k, v in (self.extra_body or {}).items() if k not in request}
+            stream = await self.client.chat.completions.create(
+                **request, extra_body=effective_extra or None
+            )
 
             request_id = None
             created = None

@@ -146,6 +146,38 @@ class EvalEnvelopeAndValidatorsTest(unittest.TestCase):
         failed_res = v.validate({}, {"error": "HTTP 502"}, "failed", None)
         self.assertFalse(failed_res["badpattern_checks_results"]["Tool-Tag-Leak-Error-Rate"]["checked"])
 
+    def test_per_case_max_tokens_takes_precedence_over_global_extra_body(self):
+        captured: list[dict] = []
+        runner = ValidatorRunner(
+            model="MiniMax-M4",
+            base_url="https://api.example.com/v1",
+            api_key="dummy-key",
+            extra_body={"max_tokens": 40960, "custom_flag": True},
+        )
+
+        async def fake_create(**kwargs):
+            captured.append(kwargs)
+            return SimpleNamespace(
+                model_dump=lambda: {"choices": [{"finish_reason": "stop", "message": {"content": "Final Answer: [f9a40a4780]"}}]}
+            )
+
+        runner.client.chat.completions.create = fake_create
+        prepared = runner.prepare_request(
+            {
+                "case_id": "badpattern-0003",
+                "suite": "badpattern",
+                "eval": {"subcategory": "long_context_needle", "verifier": "pattern_check"},
+                "messages": [{"role": "user", "content": "Find parents"}],
+                "temperature": 0.7,
+                "max_tokens": 65536,
+            }
+        )
+        status, _ = asyncio.run(runner.send_request(prepared))
+        self.assertEqual(status, "success")
+        self.assertEqual(captured[0]["max_tokens"], 65536)
+        self.assertEqual(captured[0]["temperature"], 0.7)
+        self.assertEqual(captured[0]["extra_body"], {"custom_flag": True})
+
 
 class LLMJudgeTest(unittest.TestCase):
     def test_parse_judge_output_strips_think_and_validates_consistency(self):
