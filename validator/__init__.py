@@ -17,6 +17,7 @@ from .badpattern import (
     BadpatternValidator,
     compute_badpattern_summary,
     is_error_only_reasoning_response,
+    is_max_tokens_truncated_response,
     resolve_subcategory,
 )
 
@@ -37,5 +38,6 @@ __all__ = [
     "BadpatternValidator",
     "compute_badpattern_summary",
     "is_error_only_reasoning_response",
+    "is_max_tokens_truncated_response",
     "resolve_subcategory",
 ]

@@ -185,8 +185,60 @@ class RefactoredMetricsTest(unittest.TestCase):
         sub_by_key = {s["key"]: s for s in bp["badpattern_subcategories"]}
         self.assertEqual(sub_by_key["Error-Only-Reasoning-Rate"]["hit_count"], 1)
         self.assertEqual(sub_by_key["Error-Only-Reasoning-Rate"]["expected_count"], 2)
+        self.assertEqual(sub_by_key["Max-Tokens-Error-Rate"]["hit_count"], 0)
+        self.assertEqual(sub_by_key["Max-Tokens-Error-Rate"]["expected_count"], 2)
         self.assertEqual(sub_by_key["Scenario-Check-Error-Rate"]["hit_count"], 1)
         self.assertEqual(sub_by_key["Scenario-Check-Error-Rate"]["expected_count"], 1)
+
+    def test_max_tokens_truncation_is_split_from_eor_without_diluting_denominator(self):
+        rows = [
+            # Row 1: finish_reason=length with reasoning-only -> counts ONLY under Max-Tokens-Error-Rate (NOT EOR, NOT needle)
+            {
+                "status": "success",
+                "suite": "badpattern",
+                "response": {"choices": [{"finish_reason": "length", "message": {"reasoning_content": "thinking...", "content": ""}}]},
+                "badpattern_checks_results": {
+                    "Long-Context-Needle-Error-Rate": {"subcategory": "long_context_needle", "checked": True, "hit": True},
+                },
+            },
+            # Row 2: finish_reason=length with partial content on a toolcall case -> also caught by Max-Tokens-Error-Rate
+            {
+                "status": "success",
+                "suite": "toolcall",
+                "response": {"choices": [{"finish_reason": "length", "message": {"reasoning_content": "thinking...", "content": "half answer"}}]},
+            },
+            # Row 3: finish_reason=stop with reasoning-only -> counts ONLY under Error-Only-Reasoning-Rate
+            {
+                "status": "success",
+                "suite": "toolcall",
+                "response": {"choices": [{"finish_reason": "stop", "message": {"reasoning_content": "thinking...", "content": ""}}]},
+            },
+            # Row 4: clean specialized badpattern row (passes needle check)
+            {
+                "status": "success",
+                "suite": "badpattern",
+                "response": {"choices": [{"finish_reason": "stop", "message": {"content": "Final Answer: [abc]"}}]},
+                "badpattern_checks_results": {
+                    "Long-Context-Needle-Error-Rate": {"subcategory": "long_context_needle", "checked": True, "hit": False},
+                },
+            },
+        ]
+        bp = compute_badpattern_summary(rows)
+        # Global passive denominator is 4 (NOT 4 + 4 = 8), plus 1 non-truncated needle check = 5 total expected!
+        # Total hits = 2 max_tokens + 1 EOR + 0 needle = 3
+        self.assertEqual(bp["badpattern_expected_count"], 5)
+        self.assertEqual(bp["badpattern_hit_count"], 3)
+        self.assertAlmostEqual(bp["badpattern_rate"], 3 / 5)
+        self.assertAlmostEqual(bp["badpattern_details"]["Error-Only-Reasoning-Rate"], 1 / 4)
+        self.assertAlmostEqual(bp["badpattern_details"]["Max-Tokens-Error-Rate"], 2 / 4)
+        self.assertAlmostEqual(bp["badpattern_details"]["Long-Context-Needle-Error-Rate"], 0.0)
+        sub_by_key = {s["key"]: s for s in bp["badpattern_subcategories"]}
+        self.assertEqual(sub_by_key["Error-Only-Reasoning-Rate"]["hit_count"], 1)
+        self.assertEqual(sub_by_key["Error-Only-Reasoning-Rate"]["expected_count"], 4)
+        self.assertEqual(sub_by_key["Max-Tokens-Error-Rate"]["hit_count"], 2)
+        self.assertEqual(sub_by_key["Max-Tokens-Error-Rate"]["expected_count"], 4)
+        self.assertEqual(sub_by_key["Long-Context-Needle-Error-Rate"]["hit_count"], 0)
+        self.assertEqual(sub_by_key["Long-Context-Needle-Error-Rate"]["expected_count"], 1)
 
     def test_toolcall_f1_aligns_by_case_id_and_excludes_failed_requests(self):
         baseline = [

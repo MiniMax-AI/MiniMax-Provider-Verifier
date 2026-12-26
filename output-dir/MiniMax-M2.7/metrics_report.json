@@ -9,12 +9,20 @@
             "5. Badpattern-Rate": 0.0,
             "5a. Badpattern-Details": {
                 "Error-Only-Reasoning-Rate": 0.0,
+                "Max-Tokens-Error-Rate": 0.0,
                 "Scenario-Check-Error-Rate": 0.0
             },
             "5b. Badpattern-Subcategories": [
                 {
                     "key": "Error-Only-Reasoning-Rate",
                     "label": "纯错误推理",
+                    "hit_count": 0,
+                    "expected_count": 1020,
+                    "error_rate": 0.0
+                },
+                {
+                    "key": "Max-Tokens-Error-Rate",
+                    "label": "超长截断",
                     "hit_count": 0,
                     "expected_count": 1020,
                     "error_rate": 0.0
@@ -42,12 +50,20 @@
                 "5. Badpattern-Rate": 0.0,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.0,
                     "Scenario-Check-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Max-Tokens-Error-Rate",
+                        "label": "超长截断",
                         "hit_count": 0,
                         "expected_count": 102,
                         "error_rate": 0.0
@@ -91,12 +107,20 @@
                 "5. Badpattern-Rate": 0.0,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.0,
                     "Scenario-Check-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Max-Tokens-Error-Rate",
+                        "label": "超长截断",
                         "hit_count": 0,
                         "expected_count": 102,
                         "error_rate": 0.0
@@ -140,12 +164,20 @@
                 "5. Badpattern-Rate": 0.0,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.0,
                     "Scenario-Check-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Max-Tokens-Error-Rate",
+                        "label": "超长截断",
                         "hit_count": 0,
                         "expected_count": 102,
                         "error_rate": 0.0
@@ -189,12 +221,20 @@
                 "5. Badpattern-Rate": 0.0,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.0,
                     "Scenario-Check-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Max-Tokens-Error-Rate",
+                        "label": "超长截断",
                         "hit_count": 0,
                         "expected_count": 102,
                         "error_rate": 0.0
@@ -238,12 +278,20 @@
                 "5. Badpattern-Rate": 0.0,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.0,
                     "Scenario-Check-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Max-Tokens-Error-Rate",
+                        "label": "超长截断",
                         "hit_count": 0,
                         "expected_count": 102,
                         "error_rate": 0.0
@@ -287,12 +335,20 @@
                 "5. Badpattern-Rate": 0.0,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.0,
                     "Scenario-Check-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Max-Tokens-Error-Rate",
+                        "label": "超长截断",
                         "hit_count": 0,
                         "expected_count": 102,
                         "error_rate": 0.0
@@ -336,12 +392,20 @@
                 "5. Badpattern-Rate": 0.0,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.0,
                     "Scenario-Check-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Max-Tokens-Error-Rate",
+                        "label": "超长截断",
                         "hit_count": 0,
                         "expected_count": 102,
                         "error_rate": 0.0
@@ -385,12 +449,20 @@
                 "5. Badpattern-Rate": 0.0,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.0,
                     "Scenario-Check-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Max-Tokens-Error-Rate",
+                        "label": "超长截断",
                         "hit_count": 0,
                         "expected_count": 102,
                         "error_rate": 0.0
@@ -434,12 +506,20 @@
                 "5. Badpattern-Rate": 0.0,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.0,
                     "Scenario-Check-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Max-Tokens-Error-Rate",
+                        "label": "超长截断",
                         "hit_count": 0,
                         "expected_count": 102,
                         "error_rate": 0.0
@@ -483,12 +563,20 @@
                 "5. Badpattern-Rate": 0.0,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.0,
                     "Scenario-Check-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
+                        "hit_count": 0,
+                        "expected_count": 102,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Max-Tokens-Error-Rate",
+                        "label": "超长截断",
                         "hit_count": 0,
                         "expected_count": 102,
                         "error_rate": 0.0

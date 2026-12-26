@@ -18,7 +18,7 @@ try:
 except ImportError:  # pragma: no cover - lazy error in _get_client if actually invoked
     AsyncOpenAI = None  # type: ignore[assignment,misc]
 
-from validator.badpattern import resolve_subcategory
+from validator.badpattern import is_max_tokens_truncated_response, resolve_subcategory
 
 DEFAULT_JUDGE_MAX_TOKENS = 32768
 DEFAULT_JUDGE_CONCURRENCY = 10
@@ -345,12 +345,20 @@ class AsyncLLMJudge:
                     result_row["judge_error"] = error
                 bucket[metric_key] = entry
 
-        # 1. Target failure or single-case mutual exclusion with Error-Only-Reasoning
+        # 1. Target failure or single-case mutual exclusion with Error-Only-Reasoning / Max-Tokens truncation
         if result_row.get("status") != "success":
             _record(False, False, "skipped_target_failed")
             return
-        if result_row.get("error_only_reasoning") and not (eval_spec.get("judge") or {}).get("allow_on_eor"):
-            _record(False, False, "skipped_eor_mutex")
+        is_trunc = (
+            bool(result_row["max_tokens_truncated"])
+            if "max_tokens_truncated" in result_row and result_row["max_tokens_truncated"] is not None
+            else is_max_tokens_truncated_response(
+                result_row.get("response"),
+                fallback_finish_reason=result_row.get("finish_reason") or result_row.get("tool_calls_finish_reason"),
+            )
+        )
+        if (result_row.get("error_only_reasoning") or is_trunc) and not (eval_spec.get("judge") or {}).get("allow_on_eor"):
+            _record(False, False, "skipped_max_tokens_mutex" if is_trunc else "skipped_eor_mutex")
             return
 
         response = result_row.get("response") or {}

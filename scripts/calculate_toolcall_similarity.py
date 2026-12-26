@@ -348,6 +348,9 @@ def calculate_error_only_reasoning(results: List[Dict]) -> Dict:
             choices = response.get('choices')
             if choices is None or len(choices) == 0:
                 continue
+
+            if choices[0].get('finish_reason') == 'length':
+                continue
             
             message = choices[0].get('message')
             if message is None:

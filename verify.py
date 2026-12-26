@@ -28,6 +28,7 @@ from validator import (
     BadpatternValidator,
     compute_badpattern_summary,
     is_error_only_reasoning_response,
+    is_max_tokens_truncated_response,
 )
 
 SUITE_ORDER = ("toolcall", "badpattern", "language")
@@ -547,17 +548,22 @@ class ValidatorRunner:
                 message = choice.get("message", {})
                 resp_content = message.get("content")
             
-            # Only perform 'Error Only Reasoning' detection on successful responses
+            # Perform global passive 'Max-Tokens' & 'Error Only Reasoning' detection on successful responses
             if status == "success":
+                is_trunc = is_max_tokens_truncated_response(response, fallback_finish_reason=result["finish_reason"])
+                result["max_tokens_checked"] = 1
+                result["max_tokens_truncated"] = is_trunc
                 result["error_only_reasoning_checked"] = 1
-                result["error_only_reasoning"] = self._is_error_only_reasoning_response(response)
+                result["error_only_reasoning"] = False if is_trunc else self._is_error_only_reasoning_response(response)
             else:
+                result["max_tokens_checked"] = 0
+                result["max_tokens_truncated"] = False
                 result["error_only_reasoning_checked"] = 0
                 result["error_only_reasoning"] = False
 
-            # Single-case mutual exclusion: if a badpattern case already hit Error-Only-Reasoning,
-            # skip content-based badpattern validators so one empty reply is never double-penalized.
-            if suite_name == "badpattern" and result["error_only_reasoning"]:
+            # Single-case mutual exclusion: if a badpattern case already hit Error-Only-Reasoning
+            # or Max-Tokens truncation, skip content-based badpattern validators to prevent double-penalizing.
+            if suite_name == "badpattern" and (result["error_only_reasoning"] or result["max_tokens_truncated"]):
                 return result
             
             # Determine which synchronous validators to run in Phase 1 (llm_judge runs asynchronously in Phase 2)
