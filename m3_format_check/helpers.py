@@ -1052,6 +1052,9 @@ def assert_sse_stream_strict(result, msg: str = "", finish=None, usage: bool = F
         failures.append(f"object should be chat.completion.chunk, got {objects}")
 
     opened, finished = set(), {}
+    # Choice order can change between chunks. Tool indices restart in each choice.
+    choices_with_text = set()
+    tool_arguments: dict[tuple[int, int], list[str]] = {}
     for n, chunk in enumerate(data):
         choices = chunk.get("choices")
         if not isinstance(choices, list):
@@ -1068,39 +1071,43 @@ def assert_sse_stream_strict(result, msg: str = "", finish=None, usage: bool = F
             for key in ("content", "reasoning_content"):
                 if delta.get(key) is not None and not isinstance(delta[key], str):
                     failures.append(f"chunk {n}: delta.{key} should be a string or null: {delta}")
+            content = delta.get("content")
+            if isinstance(content, str) and content.strip():
+                choices_with_text.add(i)
             for tc in delta.get("tool_calls") or []:
                 if not _int_not_bool(tc.get("index")):
                     failures.append(f"chunk {n}: tool_calls[].index should be an integer: {tc}")
-                args = (tc.get("function") or {}).get("arguments")
-                if args is not None and not isinstance(args, str):
-                    failures.append(f"chunk {n}: tool_calls[].function.arguments should be a string: {tc}")
+                    continue
+                call_key = (i, tc["index"])
+                function = tc.get("function") or {}
+                if call_key not in tool_arguments:
+                    tool_arguments[call_key] = []
+                    if not (tc.get("id") and tc.get("type") == "function" and function.get("name")):
+                        failures.append(f"chunk {n}: first fragment of tool call {call_key} should carry id, "
+                                        f"type=function and name: {tc}")
+                args = function.get("arguments")
+                if isinstance(args, str):
+                    tool_arguments[call_key].append(args)
+                elif args is not None:
+                    failures.append(f"chunk {n}: tool call {call_key} function.arguments should be a string: {tc}")
             if reason is not None:
                 finished[i] = reason
                 if reason not in FINISH_REASONS:
                     failures.append(f"chunk {n}: unknown finish_reason {reason!r}")
+                if reason == "stop" and i not in choices_with_text:
+                    failures.append(f"choice {i}: finish_reason=stop but the joined content is empty")
     if set(finished) != opened:
         failures.append(f"every choice needs a finish chunk: opened={sorted(opened)} finished={finished}")
     if finish is not None and finished.get(0) != finish:
         failures.append(f"finish_reason should be {finish!r}, got {finished.get(0)!r}")
-    if finished.get(0) == "stop" and not get_oai_content(result).strip():
-        failures.append("finish_reason=stop but the joined content is empty")
 
     for error in inspect_stream_tool_calls(data).errors:
         failures.append(f"tool_calls {error['code']}: {json.dumps(error, ensure_ascii=False)}")
-    first_fragments = set()
-    for n, chunk in enumerate(data):
-        for choice in chunk.get("choices") or []:
-            for tc in (choice.get("delta") or {}).get("tool_calls") or []:
-                key = (choice.get("index", 0), tc.get("index"))
-                if key in first_fragments:
-                    continue
-                first_fragments.add(key)
-                if not (tc.get("id") and tc.get("type") == "function" and (tc.get("function") or {}).get("name")):
-                    failures.append(f"chunk {n}: first fragment of tool call {key} should carry id, "
-                                    f"type=function and name: {tc}")
-    for call in get_tool_calls(result):
-        if call["arguments_obj"] is None:
-            failures.append(f"tool call {call['name']!r} arguments are not a JSON object: {call['arguments_raw'][:200]!r}")
+    for call_key, fragments in tool_arguments.items():
+        try:
+            parse_arguments("".join(fragments), msg=f"tool call {call_key}")
+        except AssertionError as exc:
+            failures.append(str(exc))
 
     if usage:
         usage_at = [n for n, c in enumerate(data) if isinstance(c.get("usage"), dict)]
