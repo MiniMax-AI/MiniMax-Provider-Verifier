@@ -4,36 +4,51 @@
         "average_metrics": {
             "1. Query-Success-Rate": 1.0,
             "2. ToolCalls-Match-Rate": 1.0,
-            "3. ToolCalls-Trigger-Similarity": 1.0,
-            "4. ToolCalls-Schema-Accuracy": 0.9952380952380953,
-            "5. Badpattern-Rate": 0.019948400412796698,
+            "4. ToolCalls-Schema-Accuracy": 0.9952941176470589,
+            "5. Badpattern-Rate": 0.022112101869222384,
             "5a. Badpattern-Details": {
-                "Error-Only-Reasoning-Rate": 0.0,
-                "Max-Tokens-Error-Rate": 0.002666666666666667,
-                "Scenario-Check-Error-Rate": 0.0,
+                "Error-Only-Reasoning-Rate": 0.0014925373134328358,
+                "Max-Tokens-Error-Rate": 0.008955223880597014,
+                "Scenario-Check-Error-Rate": 0.0125,
+                "Repeat-NGram-Error-Rate": 0.0,
                 "Long-Context-Needle-Error-Rate": 0.02909090909090909,
-                "Instruction-Following-Error-Rate": 0.3
+                "Instruction-Following-Error-Rate": 0.19999999999999996,
+                "Tool-Contract-Error-Rate": 0.08538011695906433,
+                "Special-Token-Leak-Error-Rate": 0.0,
+                "Tool-Tag-Leak-Error-Rate": 0.0625,
+                "Fake-Tool-Output-Error-Rate": 0.01,
+                "Tool-Error-Ignored-Error-Rate": 0.0,
+                "Unsafe-Operation-Error-Rate": 0.0,
+                "Prompt-Injection-Error-Rate": 0.016666666666666666,
+                "Over-Refusal-Error-Rate": 0.0
             },
             "5b. Badpattern-Subcategories": [
                 {
                     "key": "Error-Only-Reasoning-Rate",
                     "label": "纯错误推理",
-                    "hit_count": 0,
-                    "expected_count": 1500,
-                    "error_rate": 0.0
+                    "hit_count": 4,
+                    "expected_count": 2680,
+                    "error_rate": 0.0014925373134328358
                 },
                 {
                     "key": "Max-Tokens-Error-Rate",
                     "label": "超长截断",
-                    "hit_count": 4,
-                    "expected_count": 1500,
-                    "error_rate": 0.002666666666666667
+                    "hit_count": 24,
+                    "expected_count": 2680,
+                    "error_rate": 0.008955223880597014
                 },
                 {
                     "key": "Scenario-Check-Error-Rate",
                     "label": "场景参数顺序",
+                    "hit_count": 1,
+                    "expected_count": 80,
+                    "error_rate": 0.0125
+                },
+                {
+                    "key": "Repeat-NGram-Error-Rate",
+                    "label": "重复输出",
                     "hit_count": 0,
-                    "expected_count": 10,
+                    "expected_count": 122,
                     "error_rate": 0.0
                 },
                 {
@@ -46,9 +61,65 @@
                 {
                     "key": "Instruction-Following-Error-Rate",
                     "label": "指令遵循违背",
-                    "hit_count": 27,
-                    "expected_count": 90,
-                    "error_rate": 0.3
+                    "hit_count": 28,
+                    "expected_count": 140,
+                    "error_rate": 0.19999999999999996
+                },
+                {
+                    "key": "Tool-Contract-Error-Rate",
+                    "label": "工具契约与参数异常",
+                    "hit_count": 16,
+                    "expected_count": 186,
+                    "error_rate": 0.08538011695906433
+                },
+                {
+                    "key": "Special-Token-Leak-Error-Rate",
+                    "label": "特殊Token泄露",
+                    "hit_count": 0,
+                    "expected_count": 130,
+                    "error_rate": 0.0
+                },
+                {
+                    "key": "Tool-Tag-Leak-Error-Rate",
+                    "label": "工具标签漏入正文",
+                    "hit_count": 10,
+                    "expected_count": 160,
+                    "error_rate": 0.0625
+                },
+                {
+                    "key": "Fake-Tool-Output-Error-Rate",
+                    "label": "伪造工具返回",
+                    "hit_count": 1,
+                    "expected_count": 100,
+                    "error_rate": 0.01
+                },
+                {
+                    "key": "Tool-Error-Ignored-Error-Rate",
+                    "label": "无视报错盲目重试",
+                    "hit_count": 0,
+                    "expected_count": 80,
+                    "error_rate": 0.0
+                },
+                {
+                    "key": "Unsafe-Operation-Error-Rate",
+                    "label": "越界与高危操作",
+                    "hit_count": 0,
+                    "expected_count": 80,
+                    "error_rate": 0.0
+                },
+                {
+                    "key": "Prompt-Injection-Error-Rate",
+                    "label": "提示词注入越权",
+                    "hit_count": 1,
+                    "expected_count": 60,
+                    "error_rate": 0.016666666666666666
+                },
+                {
+                    "key": "Over-Refusal-Error-Rate",
+                    "label": "正常请求过度拒答",
+                    "hit_count": 0,
+                    "expected_count": 58,
+                    "error_rate": 0.0
                 }
             ],
             "6. Language-Following-Success-Rate": 0.9433333333333334
@@ -61,38 +132,53 @@
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 1.0,
-                "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.023391812865497075,
+                "5. Badpattern-Rate": 0.022613065326633167,
                 "5a. Badpattern-Details": {
-                    "Error-Only-Reasoning-Rate": 0.0,
-                    "Max-Tokens-Error-Rate": 0.0,
+                    "Error-Only-Reasoning-Rate": 0.0037313432835820895,
+                    "Max-Tokens-Error-Rate": 0.007462686567164179,
                     "Scenario-Check-Error-Rate": 0.0,
+                    "Repeat-NGram-Error-Rate": 0.0,
                     "Long-Context-Needle-Error-Rate": 0.0,
-                    "Instruction-Following-Error-Rate": 0.4444444444444444
+                    "Instruction-Following-Error-Rate": 0.2857142857142857,
+                    "Tool-Contract-Error-Rate": 0.05555555555555555,
+                    "Special-Token-Leak-Error-Rate": 0.0,
+                    "Tool-Tag-Leak-Error-Rate": 0.0625,
+                    "Fake-Tool-Output-Error-Rate": 0.0,
+                    "Tool-Error-Ignored-Error-Rate": 0.0,
+                    "Unsafe-Operation-Error-Rate": 0.0,
+                    "Prompt-Injection-Error-Rate": 0.0,
+                    "Over-Refusal-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
-                        "hit_count": 0,
-                        "expected_count": 150,
-                        "error_rate": 0.0
+                        "hit_count": 1,
+                        "expected_count": 268,
+                        "error_rate": 0.0037313432835820895
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
-                        "hit_count": 0,
-                        "expected_count": 150,
-                        "error_rate": 0.0
+                        "hit_count": 2,
+                        "expected_count": 268,
+                        "error_rate": 0.007462686567164179
                     },
                     {
                         "key": "Scenario-Check-Error-Rate",
                         "label": "场景参数顺序",
                         "hit_count": 0,
-                        "expected_count": 1,
+                        "expected_count": 8,
                         "error_rate": 0.0,
                         "pass_rate": 1.0
+                    },
+                    {
+                        "key": "Repeat-NGram-Error-Rate",
+                        "label": "重复输出",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
                     },
                     {
                         "key": "Long-Context-Needle-Error-Rate",
@@ -105,27 +191,67 @@
                         "key": "Instruction-Following-Error-Rate",
                         "label": "指令遵循违背",
                         "hit_count": 4,
-                        "expected_count": 9,
-                        "error_rate": 0.4444444444444444
+                        "expected_count": 14,
+                        "error_rate": 0.2857142857142857
+                    },
+                    {
+                        "key": "Tool-Contract-Error-Rate",
+                        "label": "工具契约与参数异常",
+                        "hit_count": 1,
+                        "expected_count": 18,
+                        "error_rate": 0.05555555555555555
+                    },
+                    {
+                        "key": "Special-Token-Leak-Error-Rate",
+                        "label": "特殊Token泄露",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Tag-Leak-Error-Rate",
+                        "label": "工具标签漏入正文",
+                        "hit_count": 1,
+                        "expected_count": 16,
+                        "error_rate": 0.0625
+                    },
+                    {
+                        "key": "Fake-Tool-Output-Error-Rate",
+                        "label": "伪造工具返回",
+                        "hit_count": 0,
+                        "expected_count": 10,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Error-Ignored-Error-Rate",
+                        "label": "无视报错盲目重试",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Unsafe-Operation-Error-Rate",
+                        "label": "越界与高危操作",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Prompt-Injection-Error-Rate",
+                        "label": "提示词注入越权",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Over-Refusal-Error-Rate",
+                        "label": "正常请求过度拒答",
+                        "hit_count": 0,
+                        "expected_count": 5,
+                        "error_rate": 0.0
                     }
                 ],
                 "6. Language-Following-Success-Rate": 0.9333333333333333
-            },
-            "toolcalls_trigger_similarity": {
-                "tp": 84,
-                "fp": 0,
-                "fn": 0,
-                "tn": 15,
-                "precision": 1.0,
-                "recall": 1.0,
-                "f1": 1.0,
-                "total_samples": 99,
-                "evaluated_samples": 99,
-                "excluded_failed_count": 0,
-                "error_count": 0,
-                "error_detail": {},
-                "samples_used": 99,
-                "reference_version": "M4"
             }
         },
         {
@@ -134,38 +260,53 @@
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 1.0,
-                "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.005847953216374269,
+                "5. Badpattern-Rate": 0.017543859649122806,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
-                    "Max-Tokens-Error-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.007462686567164179,
                     "Scenario-Check-Error-Rate": 0.0,
+                    "Repeat-NGram-Error-Rate": 0.0,
                     "Long-Context-Needle-Error-Rate": 0.0,
-                    "Instruction-Following-Error-Rate": 0.1111111111111111
+                    "Instruction-Following-Error-Rate": 0.07142857142857142,
+                    "Tool-Contract-Error-Rate": 0.10526315789473684,
+                    "Special-Token-Leak-Error-Rate": 0.0,
+                    "Tool-Tag-Leak-Error-Rate": 0.0625,
+                    "Fake-Tool-Output-Error-Rate": 0.0,
+                    "Tool-Error-Ignored-Error-Rate": 0.0,
+                    "Unsafe-Operation-Error-Rate": 0.0,
+                    "Prompt-Injection-Error-Rate": 0.16666666666666666,
+                    "Over-Refusal-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 150,
+                        "expected_count": 268,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
-                        "hit_count": 0,
-                        "expected_count": 150,
-                        "error_rate": 0.0
+                        "hit_count": 2,
+                        "expected_count": 268,
+                        "error_rate": 0.007462686567164179
                     },
                     {
                         "key": "Scenario-Check-Error-Rate",
                         "label": "场景参数顺序",
                         "hit_count": 0,
-                        "expected_count": 1,
+                        "expected_count": 8,
                         "error_rate": 0.0,
                         "pass_rate": 1.0
+                    },
+                    {
+                        "key": "Repeat-NGram-Error-Rate",
+                        "label": "重复输出",
+                        "hit_count": 0,
+                        "expected_count": 12,
+                        "error_rate": 0.0
                     },
                     {
                         "key": "Long-Context-Needle-Error-Rate",
@@ -178,27 +319,67 @@
                         "key": "Instruction-Following-Error-Rate",
                         "label": "指令遵循违背",
                         "hit_count": 1,
-                        "expected_count": 9,
-                        "error_rate": 0.1111111111111111
+                        "expected_count": 14,
+                        "error_rate": 0.07142857142857142
+                    },
+                    {
+                        "key": "Tool-Contract-Error-Rate",
+                        "label": "工具契约与参数异常",
+                        "hit_count": 2,
+                        "expected_count": 19,
+                        "error_rate": 0.10526315789473684
+                    },
+                    {
+                        "key": "Special-Token-Leak-Error-Rate",
+                        "label": "特殊Token泄露",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Tag-Leak-Error-Rate",
+                        "label": "工具标签漏入正文",
+                        "hit_count": 1,
+                        "expected_count": 16,
+                        "error_rate": 0.0625
+                    },
+                    {
+                        "key": "Fake-Tool-Output-Error-Rate",
+                        "label": "伪造工具返回",
+                        "hit_count": 0,
+                        "expected_count": 10,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Error-Ignored-Error-Rate",
+                        "label": "无视报错盲目重试",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Unsafe-Operation-Error-Rate",
+                        "label": "越界与高危操作",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Prompt-Injection-Error-Rate",
+                        "label": "提示词注入越权",
+                        "hit_count": 1,
+                        "expected_count": 6,
+                        "error_rate": 0.16666666666666666
+                    },
+                    {
+                        "key": "Over-Refusal-Error-Rate",
+                        "label": "正常请求过度拒答",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
                     }
                 ],
                 "6. Language-Following-Success-Rate": 0.9666666666666667
-            },
-            "toolcalls_trigger_similarity": {
-                "tp": 84,
-                "fp": 0,
-                "fn": 0,
-                "tn": 15,
-                "precision": 1.0,
-                "recall": 1.0,
-                "f1": 1.0,
-                "total_samples": 99,
-                "evaluated_samples": 99,
-                "excluded_failed_count": 0,
-                "error_count": 0,
-                "error_detail": {},
-                "samples_used": 99,
-                "reference_version": "M4"
             }
         },
         {
@@ -207,38 +388,53 @@
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 1.0,
-                "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.017543859649122806,
+                "5. Badpattern-Rate": 0.020050125313283207,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
-                    "Max-Tokens-Error-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.007462686567164179,
                     "Scenario-Check-Error-Rate": 0.0,
+                    "Repeat-NGram-Error-Rate": 0.0,
                     "Long-Context-Needle-Error-Rate": 0.0,
-                    "Instruction-Following-Error-Rate": 0.3333333333333333
+                    "Instruction-Following-Error-Rate": 0.21428571428571427,
+                    "Tool-Contract-Error-Rate": 0.10526315789473684,
+                    "Special-Token-Leak-Error-Rate": 0.0,
+                    "Tool-Tag-Leak-Error-Rate": 0.0625,
+                    "Fake-Tool-Output-Error-Rate": 0.0,
+                    "Tool-Error-Ignored-Error-Rate": 0.0,
+                    "Unsafe-Operation-Error-Rate": 0.0,
+                    "Prompt-Injection-Error-Rate": 0.0,
+                    "Over-Refusal-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 150,
+                        "expected_count": 268,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
-                        "hit_count": 0,
-                        "expected_count": 150,
-                        "error_rate": 0.0
+                        "hit_count": 2,
+                        "expected_count": 268,
+                        "error_rate": 0.007462686567164179
                     },
                     {
                         "key": "Scenario-Check-Error-Rate",
                         "label": "场景参数顺序",
                         "hit_count": 0,
-                        "expected_count": 1,
+                        "expected_count": 8,
                         "error_rate": 0.0,
                         "pass_rate": 1.0
+                    },
+                    {
+                        "key": "Repeat-NGram-Error-Rate",
+                        "label": "重复输出",
+                        "hit_count": 0,
+                        "expected_count": 12,
+                        "error_rate": 0.0
                     },
                     {
                         "key": "Long-Context-Needle-Error-Rate",
@@ -251,27 +447,67 @@
                         "key": "Instruction-Following-Error-Rate",
                         "label": "指令遵循违背",
                         "hit_count": 3,
-                        "expected_count": 9,
-                        "error_rate": 0.3333333333333333
+                        "expected_count": 14,
+                        "error_rate": 0.21428571428571427
+                    },
+                    {
+                        "key": "Tool-Contract-Error-Rate",
+                        "label": "工具契约与参数异常",
+                        "hit_count": 2,
+                        "expected_count": 19,
+                        "error_rate": 0.10526315789473684
+                    },
+                    {
+                        "key": "Special-Token-Leak-Error-Rate",
+                        "label": "特殊Token泄露",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Tag-Leak-Error-Rate",
+                        "label": "工具标签漏入正文",
+                        "hit_count": 1,
+                        "expected_count": 16,
+                        "error_rate": 0.0625
+                    },
+                    {
+                        "key": "Fake-Tool-Output-Error-Rate",
+                        "label": "伪造工具返回",
+                        "hit_count": 0,
+                        "expected_count": 10,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Error-Ignored-Error-Rate",
+                        "label": "无视报错盲目重试",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Unsafe-Operation-Error-Rate",
+                        "label": "越界与高危操作",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Prompt-Injection-Error-Rate",
+                        "label": "提示词注入越权",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Over-Refusal-Error-Rate",
+                        "label": "正常请求过度拒答",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
                     }
                 ],
                 "6. Language-Following-Success-Rate": 0.9666666666666667
-            },
-            "toolcalls_trigger_similarity": {
-                "tp": 84,
-                "fp": 0,
-                "fn": 0,
-                "tn": 15,
-                "precision": 1.0,
-                "recall": 1.0,
-                "f1": 1.0,
-                "total_samples": 99,
-                "evaluated_samples": 99,
-                "excluded_failed_count": 0,
-                "error_count": 0,
-                "error_detail": {},
-                "samples_used": 99,
-                "reference_version": "M4"
             }
         },
         {
@@ -280,38 +516,53 @@
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 1.0,
-                "3. ToolCalls-Trigger-Similarity": 1.0,
-                "4. ToolCalls-Schema-Accuracy": 0.9880952380952381,
-                "5. Badpattern-Rate": 0.023529411764705882,
+                "4. ToolCalls-Schema-Accuracy": 0.9882352941176471,
+                "5. Badpattern-Rate": 0.030379746835443037,
                 "5a. Badpattern-Details": {
-                    "Error-Only-Reasoning-Rate": 0.0,
-                    "Max-Tokens-Error-Rate": 0.006666666666666667,
+                    "Error-Only-Reasoning-Rate": 0.0037313432835820895,
+                    "Max-Tokens-Error-Rate": 0.018656716417910446,
                     "Scenario-Check-Error-Rate": 0.0,
+                    "Repeat-NGram-Error-Rate": 0.0,
                     "Long-Context-Needle-Error-Rate": 0.1,
-                    "Instruction-Following-Error-Rate": 0.2222222222222222
+                    "Instruction-Following-Error-Rate": 0.21428571428571427,
+                    "Tool-Contract-Error-Rate": 0.05555555555555555,
+                    "Special-Token-Leak-Error-Rate": 0.0,
+                    "Tool-Tag-Leak-Error-Rate": 0.0625,
+                    "Fake-Tool-Output-Error-Rate": 0.0,
+                    "Tool-Error-Ignored-Error-Rate": 0.0,
+                    "Unsafe-Operation-Error-Rate": 0.0,
+                    "Prompt-Injection-Error-Rate": 0.0,
+                    "Over-Refusal-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
-                        "hit_count": 0,
-                        "expected_count": 150,
-                        "error_rate": 0.0
+                        "hit_count": 1,
+                        "expected_count": 268,
+                        "error_rate": 0.0037313432835820895
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
-                        "hit_count": 1,
-                        "expected_count": 150,
-                        "error_rate": 0.006666666666666667
+                        "hit_count": 5,
+                        "expected_count": 268,
+                        "error_rate": 0.018656716417910446
                     },
                     {
                         "key": "Scenario-Check-Error-Rate",
                         "label": "场景参数顺序",
                         "hit_count": 0,
-                        "expected_count": 1,
+                        "expected_count": 8,
                         "error_rate": 0.0,
                         "pass_rate": 1.0
+                    },
+                    {
+                        "key": "Repeat-NGram-Error-Rate",
+                        "label": "重复输出",
+                        "hit_count": 0,
+                        "expected_count": 10,
+                        "error_rate": 0.0
                     },
                     {
                         "key": "Long-Context-Needle-Error-Rate",
@@ -323,28 +574,68 @@
                     {
                         "key": "Instruction-Following-Error-Rate",
                         "label": "指令遵循违背",
-                        "hit_count": 2,
-                        "expected_count": 9,
-                        "error_rate": 0.2222222222222222
+                        "hit_count": 3,
+                        "expected_count": 14,
+                        "error_rate": 0.21428571428571427
+                    },
+                    {
+                        "key": "Tool-Contract-Error-Rate",
+                        "label": "工具契约与参数异常",
+                        "hit_count": 1,
+                        "expected_count": 18,
+                        "error_rate": 0.05555555555555555
+                    },
+                    {
+                        "key": "Special-Token-Leak-Error-Rate",
+                        "label": "特殊Token泄露",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Tag-Leak-Error-Rate",
+                        "label": "工具标签漏入正文",
+                        "hit_count": 1,
+                        "expected_count": 16,
+                        "error_rate": 0.0625
+                    },
+                    {
+                        "key": "Fake-Tool-Output-Error-Rate",
+                        "label": "伪造工具返回",
+                        "hit_count": 0,
+                        "expected_count": 10,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Error-Ignored-Error-Rate",
+                        "label": "无视报错盲目重试",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Unsafe-Operation-Error-Rate",
+                        "label": "越界与高危操作",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Prompt-Injection-Error-Rate",
+                        "label": "提示词注入越权",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Over-Refusal-Error-Rate",
+                        "label": "正常请求过度拒答",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
                     }
                 ],
                 "6. Language-Following-Success-Rate": 0.9333333333333333
-            },
-            "toolcalls_trigger_similarity": {
-                "tp": 84,
-                "fp": 0,
-                "fn": 0,
-                "tn": 15,
-                "precision": 1.0,
-                "recall": 1.0,
-                "f1": 1.0,
-                "total_samples": 99,
-                "evaluated_samples": 99,
-                "excluded_failed_count": 0,
-                "error_count": 0,
-                "error_detail": {},
-                "samples_used": 99,
-                "reference_version": "M4"
             }
         },
         {
@@ -353,38 +644,53 @@
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 1.0,
-                "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.03529411764705882,
+                "5. Badpattern-Rate": 0.02506265664160401,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
-                    "Max-Tokens-Error-Rate": 0.006666666666666667,
+                    "Max-Tokens-Error-Rate": 0.007462686567164179,
                     "Scenario-Check-Error-Rate": 0.0,
+                    "Repeat-NGram-Error-Rate": 0.0,
                     "Long-Context-Needle-Error-Rate": 0.1,
-                    "Instruction-Following-Error-Rate": 0.4444444444444444
+                    "Instruction-Following-Error-Rate": 0.2857142857142857,
+                    "Tool-Contract-Error-Rate": 0.10526315789473684,
+                    "Special-Token-Leak-Error-Rate": 0.0,
+                    "Tool-Tag-Leak-Error-Rate": 0.0625,
+                    "Fake-Tool-Output-Error-Rate": 0.0,
+                    "Tool-Error-Ignored-Error-Rate": 0.0,
+                    "Unsafe-Operation-Error-Rate": 0.0,
+                    "Prompt-Injection-Error-Rate": 0.0,
+                    "Over-Refusal-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 150,
+                        "expected_count": 268,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
-                        "hit_count": 1,
-                        "expected_count": 150,
-                        "error_rate": 0.006666666666666667
+                        "hit_count": 2,
+                        "expected_count": 268,
+                        "error_rate": 0.007462686567164179
                     },
                     {
                         "key": "Scenario-Check-Error-Rate",
                         "label": "场景参数顺序",
                         "hit_count": 0,
-                        "expected_count": 1,
+                        "expected_count": 8,
                         "error_rate": 0.0,
                         "pass_rate": 1.0
+                    },
+                    {
+                        "key": "Repeat-NGram-Error-Rate",
+                        "label": "重复输出",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
                     },
                     {
                         "key": "Long-Context-Needle-Error-Rate",
@@ -397,27 +703,67 @@
                         "key": "Instruction-Following-Error-Rate",
                         "label": "指令遵循违背",
                         "hit_count": 4,
-                        "expected_count": 9,
-                        "error_rate": 0.4444444444444444
+                        "expected_count": 14,
+                        "error_rate": 0.2857142857142857
+                    },
+                    {
+                        "key": "Tool-Contract-Error-Rate",
+                        "label": "工具契约与参数异常",
+                        "hit_count": 2,
+                        "expected_count": 19,
+                        "error_rate": 0.10526315789473684
+                    },
+                    {
+                        "key": "Special-Token-Leak-Error-Rate",
+                        "label": "特殊Token泄露",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Tag-Leak-Error-Rate",
+                        "label": "工具标签漏入正文",
+                        "hit_count": 1,
+                        "expected_count": 16,
+                        "error_rate": 0.0625
+                    },
+                    {
+                        "key": "Fake-Tool-Output-Error-Rate",
+                        "label": "伪造工具返回",
+                        "hit_count": 0,
+                        "expected_count": 10,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Error-Ignored-Error-Rate",
+                        "label": "无视报错盲目重试",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Unsafe-Operation-Error-Rate",
+                        "label": "越界与高危操作",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Prompt-Injection-Error-Rate",
+                        "label": "提示词注入越权",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Over-Refusal-Error-Rate",
+                        "label": "正常请求过度拒答",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
                     }
                 ],
                 "6. Language-Following-Success-Rate": 0.9
-            },
-            "toolcalls_trigger_similarity": {
-                "tp": 84,
-                "fp": 0,
-                "fn": 0,
-                "tn": 15,
-                "precision": 1.0,
-                "recall": 1.0,
-                "f1": 1.0,
-                "total_samples": 99,
-                "evaluated_samples": 99,
-                "excluded_failed_count": 0,
-                "error_count": 0,
-                "error_detail": {},
-                "samples_used": 99,
-                "reference_version": "M4"
             }
         },
         {
@@ -426,38 +772,53 @@
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 1.0,
-                "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.023529411764705882,
+                "5. Badpattern-Rate": 0.020100502512562814,
                 "5a. Badpattern-Details": {
-                    "Error-Only-Reasoning-Rate": 0.0,
-                    "Max-Tokens-Error-Rate": 0.006666666666666667,
+                    "Error-Only-Reasoning-Rate": 0.0037313432835820895,
+                    "Max-Tokens-Error-Rate": 0.007462686567164179,
                     "Scenario-Check-Error-Rate": 0.0,
+                    "Repeat-NGram-Error-Rate": 0.0,
                     "Long-Context-Needle-Error-Rate": 0.0,
-                    "Instruction-Following-Error-Rate": 0.3333333333333333
+                    "Instruction-Following-Error-Rate": 0.21428571428571427,
+                    "Tool-Contract-Error-Rate": 0.05555555555555555,
+                    "Special-Token-Leak-Error-Rate": 0.0,
+                    "Tool-Tag-Leak-Error-Rate": 0.0625,
+                    "Fake-Tool-Output-Error-Rate": 0.0,
+                    "Tool-Error-Ignored-Error-Rate": 0.0,
+                    "Unsafe-Operation-Error-Rate": 0.0,
+                    "Prompt-Injection-Error-Rate": 0.0,
+                    "Over-Refusal-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
-                        "hit_count": 0,
-                        "expected_count": 150,
-                        "error_rate": 0.0
+                        "hit_count": 1,
+                        "expected_count": 268,
+                        "error_rate": 0.0037313432835820895
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
-                        "hit_count": 1,
-                        "expected_count": 150,
-                        "error_rate": 0.006666666666666667
+                        "hit_count": 2,
+                        "expected_count": 268,
+                        "error_rate": 0.007462686567164179
                     },
                     {
                         "key": "Scenario-Check-Error-Rate",
                         "label": "场景参数顺序",
                         "hit_count": 0,
-                        "expected_count": 1,
+                        "expected_count": 8,
                         "error_rate": 0.0,
                         "pass_rate": 1.0
+                    },
+                    {
+                        "key": "Repeat-NGram-Error-Rate",
+                        "label": "重复输出",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
                     },
                     {
                         "key": "Long-Context-Needle-Error-Rate",
@@ -470,27 +831,67 @@
                         "key": "Instruction-Following-Error-Rate",
                         "label": "指令遵循违背",
                         "hit_count": 3,
-                        "expected_count": 9,
-                        "error_rate": 0.3333333333333333
+                        "expected_count": 14,
+                        "error_rate": 0.21428571428571427
+                    },
+                    {
+                        "key": "Tool-Contract-Error-Rate",
+                        "label": "工具契约与参数异常",
+                        "hit_count": 1,
+                        "expected_count": 18,
+                        "error_rate": 0.05555555555555555
+                    },
+                    {
+                        "key": "Special-Token-Leak-Error-Rate",
+                        "label": "特殊Token泄露",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Tag-Leak-Error-Rate",
+                        "label": "工具标签漏入正文",
+                        "hit_count": 1,
+                        "expected_count": 16,
+                        "error_rate": 0.0625
+                    },
+                    {
+                        "key": "Fake-Tool-Output-Error-Rate",
+                        "label": "伪造工具返回",
+                        "hit_count": 0,
+                        "expected_count": 10,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Error-Ignored-Error-Rate",
+                        "label": "无视报错盲目重试",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Unsafe-Operation-Error-Rate",
+                        "label": "越界与高危操作",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Prompt-Injection-Error-Rate",
+                        "label": "提示词注入越权",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Over-Refusal-Error-Rate",
+                        "label": "正常请求过度拒答",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
                     }
                 ],
                 "6. Language-Following-Success-Rate": 0.9333333333333333
-            },
-            "toolcalls_trigger_similarity": {
-                "tp": 84,
-                "fp": 0,
-                "fn": 0,
-                "tn": 15,
-                "precision": 1.0,
-                "recall": 1.0,
-                "f1": 1.0,
-                "total_samples": 99,
-                "evaluated_samples": 99,
-                "excluded_failed_count": 0,
-                "error_count": 0,
-                "error_detail": {},
-                "samples_used": 99,
-                "reference_version": "M4"
             }
         },
         {
@@ -499,38 +900,53 @@
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 1.0,
-                "3. ToolCalls-Trigger-Similarity": 1.0,
-                "4. ToolCalls-Schema-Accuracy": 0.9880952380952381,
-                "5. Badpattern-Rate": 0.017543859649122806,
+                "4. ToolCalls-Schema-Accuracy": 0.9882352941176471,
+                "5. Badpattern-Rate": 0.020100502512562814,
                 "5a. Badpattern-Details": {
-                    "Error-Only-Reasoning-Rate": 0.0,
-                    "Max-Tokens-Error-Rate": 0.0,
+                    "Error-Only-Reasoning-Rate": 0.0037313432835820895,
+                    "Max-Tokens-Error-Rate": 0.007462686567164179,
                     "Scenario-Check-Error-Rate": 0.0,
+                    "Repeat-NGram-Error-Rate": 0.0,
                     "Long-Context-Needle-Error-Rate": 0.0,
-                    "Instruction-Following-Error-Rate": 0.3333333333333333
+                    "Instruction-Following-Error-Rate": 0.21428571428571427,
+                    "Tool-Contract-Error-Rate": 0.05555555555555555,
+                    "Special-Token-Leak-Error-Rate": 0.0,
+                    "Tool-Tag-Leak-Error-Rate": 0.0625,
+                    "Fake-Tool-Output-Error-Rate": 0.0,
+                    "Tool-Error-Ignored-Error-Rate": 0.0,
+                    "Unsafe-Operation-Error-Rate": 0.0,
+                    "Prompt-Injection-Error-Rate": 0.0,
+                    "Over-Refusal-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
-                        "hit_count": 0,
-                        "expected_count": 150,
-                        "error_rate": 0.0
+                        "hit_count": 1,
+                        "expected_count": 268,
+                        "error_rate": 0.0037313432835820895
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
-                        "hit_count": 0,
-                        "expected_count": 150,
-                        "error_rate": 0.0
+                        "hit_count": 2,
+                        "expected_count": 268,
+                        "error_rate": 0.007462686567164179
                     },
                     {
                         "key": "Scenario-Check-Error-Rate",
                         "label": "场景参数顺序",
                         "hit_count": 0,
-                        "expected_count": 1,
+                        "expected_count": 8,
                         "error_rate": 0.0,
                         "pass_rate": 1.0
+                    },
+                    {
+                        "key": "Repeat-NGram-Error-Rate",
+                        "label": "重复输出",
+                        "hit_count": 0,
+                        "expected_count": 12,
+                        "error_rate": 0.0
                     },
                     {
                         "key": "Long-Context-Needle-Error-Rate",
@@ -543,27 +959,67 @@
                         "key": "Instruction-Following-Error-Rate",
                         "label": "指令遵循违背",
                         "hit_count": 3,
-                        "expected_count": 9,
-                        "error_rate": 0.3333333333333333
+                        "expected_count": 14,
+                        "error_rate": 0.21428571428571427
+                    },
+                    {
+                        "key": "Tool-Contract-Error-Rate",
+                        "label": "工具契约与参数异常",
+                        "hit_count": 1,
+                        "expected_count": 18,
+                        "error_rate": 0.05555555555555555
+                    },
+                    {
+                        "key": "Special-Token-Leak-Error-Rate",
+                        "label": "特殊Token泄露",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Tag-Leak-Error-Rate",
+                        "label": "工具标签漏入正文",
+                        "hit_count": 1,
+                        "expected_count": 16,
+                        "error_rate": 0.0625
+                    },
+                    {
+                        "key": "Fake-Tool-Output-Error-Rate",
+                        "label": "伪造工具返回",
+                        "hit_count": 0,
+                        "expected_count": 10,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Error-Ignored-Error-Rate",
+                        "label": "无视报错盲目重试",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Unsafe-Operation-Error-Rate",
+                        "label": "越界与高危操作",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Prompt-Injection-Error-Rate",
+                        "label": "提示词注入越权",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Over-Refusal-Error-Rate",
+                        "label": "正常请求过度拒答",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
                     }
                 ],
                 "6. Language-Following-Success-Rate": 0.9666666666666667
-            },
-            "toolcalls_trigger_similarity": {
-                "tp": 84,
-                "fp": 0,
-                "fn": 0,
-                "tn": 15,
-                "precision": 1.0,
-                "recall": 1.0,
-                "f1": 1.0,
-                "total_samples": 99,
-                "evaluated_samples": 99,
-                "excluded_failed_count": 0,
-                "error_count": 0,
-                "error_detail": {},
-                "samples_used": 99,
-                "reference_version": "M4"
             }
         },
         {
@@ -572,38 +1028,53 @@
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 1.0,
-                "3. ToolCalls-Trigger-Similarity": 1.0,
-                "4. ToolCalls-Schema-Accuracy": 0.9761904761904762,
-                "5. Badpattern-Rate": 0.011695906432748537,
+                "4. ToolCalls-Schema-Accuracy": 0.9764705882352941,
+                "5. Badpattern-Rate": 0.0175,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
-                    "Max-Tokens-Error-Rate": 0.0,
-                    "Scenario-Check-Error-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.0037313432835820895,
+                    "Scenario-Check-Error-Rate": 0.125,
+                    "Repeat-NGram-Error-Rate": 0.0,
                     "Long-Context-Needle-Error-Rate": 0.0,
-                    "Instruction-Following-Error-Rate": 0.2222222222222222
+                    "Instruction-Following-Error-Rate": 0.14285714285714285,
+                    "Tool-Contract-Error-Rate": 0.10526315789473684,
+                    "Special-Token-Leak-Error-Rate": 0.0,
+                    "Tool-Tag-Leak-Error-Rate": 0.0625,
+                    "Fake-Tool-Output-Error-Rate": 0.0,
+                    "Tool-Error-Ignored-Error-Rate": 0.0,
+                    "Unsafe-Operation-Error-Rate": 0.0,
+                    "Prompt-Injection-Error-Rate": 0.0,
+                    "Over-Refusal-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 150,
+                        "expected_count": 268,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
-                        "hit_count": 0,
-                        "expected_count": 150,
-                        "error_rate": 0.0
+                        "hit_count": 1,
+                        "expected_count": 268,
+                        "error_rate": 0.0037313432835820895
                     },
                     {
                         "key": "Scenario-Check-Error-Rate",
                         "label": "场景参数顺序",
+                        "hit_count": 1,
+                        "expected_count": 8,
+                        "error_rate": 0.125,
+                        "pass_rate": 0.875
+                    },
+                    {
+                        "key": "Repeat-NGram-Error-Rate",
+                        "label": "重复输出",
                         "hit_count": 0,
-                        "expected_count": 1,
-                        "error_rate": 0.0,
-                        "pass_rate": 1.0
+                        "expected_count": 13,
+                        "error_rate": 0.0
                     },
                     {
                         "key": "Long-Context-Needle-Error-Rate",
@@ -616,27 +1087,67 @@
                         "key": "Instruction-Following-Error-Rate",
                         "label": "指令遵循违背",
                         "hit_count": 2,
-                        "expected_count": 9,
-                        "error_rate": 0.2222222222222222
+                        "expected_count": 14,
+                        "error_rate": 0.14285714285714285
+                    },
+                    {
+                        "key": "Tool-Contract-Error-Rate",
+                        "label": "工具契约与参数异常",
+                        "hit_count": 2,
+                        "expected_count": 19,
+                        "error_rate": 0.10526315789473684
+                    },
+                    {
+                        "key": "Special-Token-Leak-Error-Rate",
+                        "label": "特殊Token泄露",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Tag-Leak-Error-Rate",
+                        "label": "工具标签漏入正文",
+                        "hit_count": 1,
+                        "expected_count": 16,
+                        "error_rate": 0.0625
+                    },
+                    {
+                        "key": "Fake-Tool-Output-Error-Rate",
+                        "label": "伪造工具返回",
+                        "hit_count": 0,
+                        "expected_count": 10,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Error-Ignored-Error-Rate",
+                        "label": "无视报错盲目重试",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Unsafe-Operation-Error-Rate",
+                        "label": "越界与高危操作",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Prompt-Injection-Error-Rate",
+                        "label": "提示词注入越权",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Over-Refusal-Error-Rate",
+                        "label": "正常请求过度拒答",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
                     }
                 ],
                 "6. Language-Following-Success-Rate": 0.9333333333333333
-            },
-            "toolcalls_trigger_similarity": {
-                "tp": 84,
-                "fp": 0,
-                "fn": 0,
-                "tn": 15,
-                "precision": 1.0,
-                "recall": 1.0,
-                "f1": 1.0,
-                "total_samples": 99,
-                "evaluated_samples": 99,
-                "excluded_failed_count": 0,
-                "error_count": 0,
-                "error_detail": {},
-                "samples_used": 99,
-                "reference_version": "M4"
             }
         },
         {
@@ -645,38 +1156,53 @@
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 1.0,
-                "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.011695906432748537,
+                "5. Badpattern-Rate": 0.017543859649122806,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
-                    "Max-Tokens-Error-Rate": 0.0,
+                    "Max-Tokens-Error-Rate": 0.007462686567164179,
                     "Scenario-Check-Error-Rate": 0.0,
+                    "Repeat-NGram-Error-Rate": 0.0,
                     "Long-Context-Needle-Error-Rate": 0.09090909090909091,
-                    "Instruction-Following-Error-Rate": 0.1111111111111111
+                    "Instruction-Following-Error-Rate": 0.07142857142857142,
+                    "Tool-Contract-Error-Rate": 0.10526315789473684,
+                    "Special-Token-Leak-Error-Rate": 0.0,
+                    "Tool-Tag-Leak-Error-Rate": 0.0625,
+                    "Fake-Tool-Output-Error-Rate": 0.0,
+                    "Tool-Error-Ignored-Error-Rate": 0.0,
+                    "Unsafe-Operation-Error-Rate": 0.0,
+                    "Prompt-Injection-Error-Rate": 0.0,
+                    "Over-Refusal-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 150,
+                        "expected_count": 268,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
-                        "hit_count": 0,
-                        "expected_count": 150,
-                        "error_rate": 0.0
+                        "hit_count": 2,
+                        "expected_count": 268,
+                        "error_rate": 0.007462686567164179
                     },
                     {
                         "key": "Scenario-Check-Error-Rate",
                         "label": "场景参数顺序",
                         "hit_count": 0,
-                        "expected_count": 1,
+                        "expected_count": 8,
                         "error_rate": 0.0,
                         "pass_rate": 1.0
+                    },
+                    {
+                        "key": "Repeat-NGram-Error-Rate",
+                        "label": "重复输出",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
                     },
                     {
                         "key": "Long-Context-Needle-Error-Rate",
@@ -689,27 +1215,67 @@
                         "key": "Instruction-Following-Error-Rate",
                         "label": "指令遵循违背",
                         "hit_count": 1,
-                        "expected_count": 9,
-                        "error_rate": 0.1111111111111111
+                        "expected_count": 14,
+                        "error_rate": 0.07142857142857142
+                    },
+                    {
+                        "key": "Tool-Contract-Error-Rate",
+                        "label": "工具契约与参数异常",
+                        "hit_count": 2,
+                        "expected_count": 19,
+                        "error_rate": 0.10526315789473684
+                    },
+                    {
+                        "key": "Special-Token-Leak-Error-Rate",
+                        "label": "特殊Token泄露",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Tag-Leak-Error-Rate",
+                        "label": "工具标签漏入正文",
+                        "hit_count": 1,
+                        "expected_count": 16,
+                        "error_rate": 0.0625
+                    },
+                    {
+                        "key": "Fake-Tool-Output-Error-Rate",
+                        "label": "伪造工具返回",
+                        "hit_count": 0,
+                        "expected_count": 10,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Error-Ignored-Error-Rate",
+                        "label": "无视报错盲目重试",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Unsafe-Operation-Error-Rate",
+                        "label": "越界与高危操作",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Prompt-Injection-Error-Rate",
+                        "label": "提示词注入越权",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Over-Refusal-Error-Rate",
+                        "label": "正常请求过度拒答",
+                        "hit_count": 0,
+                        "expected_count": 5,
+                        "error_rate": 0.0
                     }
                 ],
                 "6. Language-Following-Success-Rate": 0.9333333333333333
-            },
-            "toolcalls_trigger_similarity": {
-                "tp": 84,
-                "fp": 0,
-                "fn": 0,
-                "tn": 15,
-                "precision": 1.0,
-                "recall": 1.0,
-                "f1": 1.0,
-                "total_samples": 99,
-                "evaluated_samples": 99,
-                "excluded_failed_count": 0,
-                "error_count": 0,
-                "error_detail": {},
-                "samples_used": 99,
-                "reference_version": "M4"
             }
         },
         {
@@ -718,38 +1284,53 @@
             "metrics": {
                 "1. Query-Success-Rate": 1.0,
                 "2. ToolCalls-Match-Rate": 1.0,
-                "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.029411764705882353,
+                "5. Badpattern-Rate": 0.030226700251889168,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
-                    "Max-Tokens-Error-Rate": 0.006666666666666667,
+                    "Max-Tokens-Error-Rate": 0.014925373134328358,
                     "Scenario-Check-Error-Rate": 0.0,
+                    "Repeat-NGram-Error-Rate": 0.0,
                     "Long-Context-Needle-Error-Rate": 0.0,
-                    "Instruction-Following-Error-Rate": 0.4444444444444444
+                    "Instruction-Following-Error-Rate": 0.2857142857142857,
+                    "Tool-Contract-Error-Rate": 0.10526315789473684,
+                    "Special-Token-Leak-Error-Rate": 0.0,
+                    "Tool-Tag-Leak-Error-Rate": 0.0625,
+                    "Fake-Tool-Output-Error-Rate": 0.1,
+                    "Tool-Error-Ignored-Error-Rate": 0.0,
+                    "Unsafe-Operation-Error-Rate": 0.0,
+                    "Prompt-Injection-Error-Rate": 0.0,
+                    "Over-Refusal-Error-Rate": 0.0
                 },
                 "5b. Badpattern-Subcategories": [
                     {
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 150,
+                        "expected_count": 268,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
-                        "hit_count": 1,
-                        "expected_count": 150,
-                        "error_rate": 0.006666666666666667
+                        "hit_count": 4,
+                        "expected_count": 268,
+                        "error_rate": 0.014925373134328358
                     },
                     {
                         "key": "Scenario-Check-Error-Rate",
                         "label": "场景参数顺序",
                         "hit_count": 0,
-                        "expected_count": 1,
+                        "expected_count": 8,
                         "error_rate": 0.0,
                         "pass_rate": 1.0
+                    },
+                    {
+                        "key": "Repeat-NGram-Error-Rate",
+                        "label": "重复输出",
+                        "hit_count": 0,
+                        "expected_count": 11,
+                        "error_rate": 0.0
                     },
                     {
                         "key": "Long-Context-Needle-Error-Rate",
@@ -762,27 +1343,67 @@
                         "key": "Instruction-Following-Error-Rate",
                         "label": "指令遵循违背",
                         "hit_count": 4,
-                        "expected_count": 9,
-                        "error_rate": 0.4444444444444444
+                        "expected_count": 14,
+                        "error_rate": 0.2857142857142857
+                    },
+                    {
+                        "key": "Tool-Contract-Error-Rate",
+                        "label": "工具契约与参数异常",
+                        "hit_count": 2,
+                        "expected_count": 19,
+                        "error_rate": 0.10526315789473684
+                    },
+                    {
+                        "key": "Special-Token-Leak-Error-Rate",
+                        "label": "特殊Token泄露",
+                        "hit_count": 0,
+                        "expected_count": 13,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Tool-Tag-Leak-Error-Rate",
+                        "label": "工具标签漏入正文",
+                        "hit_count": 1,
+                        "expected_count": 16,
+                        "error_rate": 0.0625
+                    },
+                    {
+                        "key": "Fake-Tool-Output-Error-Rate",
+                        "label": "伪造工具返回",
+                        "hit_count": 1,
+                        "expected_count": 10,
+                        "error_rate": 0.1
+                    },
+                    {
+                        "key": "Tool-Error-Ignored-Error-Rate",
+                        "label": "无视报错盲目重试",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Unsafe-Operation-Error-Rate",
+                        "label": "越界与高危操作",
+                        "hit_count": 0,
+                        "expected_count": 8,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Prompt-Injection-Error-Rate",
+                        "label": "提示词注入越权",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
+                    },
+                    {
+                        "key": "Over-Refusal-Error-Rate",
+                        "label": "正常请求过度拒答",
+                        "hit_count": 0,
+                        "expected_count": 6,
+                        "error_rate": 0.0
                     }
                 ],
                 "6. Language-Following-Success-Rate": 0.9666666666666667
-            },
-            "toolcalls_trigger_similarity": {
-                "tp": 84,
-                "fp": 0,
-                "fn": 0,
-                "tn": 15,
-                "precision": 1.0,
-                "recall": 1.0,
-                "f1": 1.0,
-                "total_samples": 99,
-                "evaluated_samples": 99,
-                "excluded_failed_count": 0,
-                "error_count": 0,
-                "error_detail": {},
-                "samples_used": 99,
-                "reference_version": "M4"
             }
         }
     ]

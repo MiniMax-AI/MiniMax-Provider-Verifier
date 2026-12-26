@@ -134,11 +134,22 @@ def rebuild_summary_from_results(rows: List[Dict], base_summary: Optional[Dict] 
     prev_all = int(summary.get("all_count") or 0)
     all_count = prev_all if prev_all >= total_cases else total_cases
 
+    suite_stats: Dict[str, Dict[str, int]] = {}
+    for r in rows:
+        s_name = str(r.get("suite") or "toolcall")
+        bucket = suite_stats.setdefault(s_name, {"total": 0, "success": 0, "failed": 0})
+        bucket["total"] += 1
+        if r.get("status") == "success":
+            bucket["success"] += 1
+        else:
+            bucket["failed"] += 1
+
     summary.update({
         "total_case_count": total_cases,
         "success_count": success_count,
         "failure_count": failure_count,
         "all_count": all_count,
+        "suite_counts": suite_stats,
     })
     summary.update(ToolCallsValidator().compute_summary(rows))
     summary.update(RussianCharactersValidator().compute_summary(rows))

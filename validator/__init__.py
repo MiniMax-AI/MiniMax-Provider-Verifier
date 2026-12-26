@@ -2,7 +2,7 @@ from .base import BaseValidator
 from .tool_calls import ToolCallsValidator
 from .russian_characters import RussianCharactersValidator
 from .language_check import LanguageCheckValidator
-from .repeat_ngram import RepeatNGramValidator
+from .repeat_ngram import RepeatNGramValidator, detect_degeneration_repeat
 from .scenario_check import ScenarioCheckValidator
 from .pattern_check import PatternCheckValidator
 from .response_assert import ResponseAssertValidator

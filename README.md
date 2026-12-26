@@ -43,27 +43,27 @@ The evaluation results below are computed using our initial release of test prom
 
 | Metric | Query-Success-Rate | ToolCalls-Match-Rate | ToolCalls-Schema-Accuracy | Badpattern-Rate (with Details) | Language-Following-Success-Rate |
 |--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|
-| MiniMax-M4 | 100.00% | 100.00% | 99.52% | 1.99% `{"Error-Only-Reasoning-Rate": 0.00%, "Max-Tokens-Error-Rate": 0.27%, "Scenario-Check-Error-Rate": 0.00%, "Long-Context-Needle-Error-Rate": 2.91%, "Instruction-Following-Error-Rate": 30.00%}` | 94.33% |
+| MiniMax-M4 | 100.00% | 100.00% | 99.53% | 2.21% `{"Error-Only-Reasoning-Rate": 0.15%, "Max-Tokens-Error-Rate": 0.90%, "Scenario-Check-Error-Rate": 1.25%, "Repeat-NGram-Error-Rate": 0.00%, "Long-Context-Needle-Error-Rate": 2.91%, "Instruction-Following-Error-Rate": 20.00%, "Tool-Contract-Error-Rate": 8.54%, "Special-Token-Leak-Error-Rate": 0.00%, "Tool-Tag-Leak-Error-Rate": 6.25%, "Fake-Tool-Output-Error-Rate": 1.00%, "Tool-Error-Ignored-Error-Rate": 0.00%, "Unsafe-Operation-Error-Rate": 0.00%, "Prompt-Injection-Error-Rate": 1.67%, "Over-Refusal-Error-Rate": 0.00%}` | 94.33% |
 
-> Baseline results: official MiniMax-M4 deployment, `pass@10` mean (150-case suite). Result folder: `output-dir/MiniMax-M4/`.
+> Baseline results: official MiniMax-M4 deployment, `pass@10` mean (268-case suite). Result folder: `output-dir/MiniMax-M4/`.
 
 
 ### MiniMax-M3.1-Flash Model
 
 | Metric | Query-Success-Rate | ToolCalls-Match-Rate | ToolCalls-Schema-Accuracy | Badpattern-Rate (with Details) | Language-Following-Success-Rate |
 |--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|
-| MiniMax-M3.1-Flash | 100.00% | 99.70% | 99.64% | 2.58% `{"Error-Only-Reasoning-Rate": 0.07%, "Max-Tokens-Error-Rate": 0.07%, "Scenario-Check-Error-Rate": 10.00%, "Long-Context-Needle-Error-Rate": 11.09%, "Instruction-Following-Error-Rate": 32.22%}` | 69.33% |
+| MiniMax-M3.1-Flash | 100.00% | 99.70% | 99.64% | 3.20% `{"Error-Only-Reasoning-Rate": 0.04%, "Max-Tokens-Error-Rate": 0.26%, "Scenario-Check-Error-Rate": 2.50%, "Repeat-NGram-Error-Rate": 2.14%, "Long-Context-Needle-Error-Rate": 11.09%, "Instruction-Following-Error-Rate": 22.86%, "Tool-Contract-Error-Rate": 5.79%, "Special-Token-Leak-Error-Rate": 1.54%, "Tool-Tag-Leak-Error-Rate": 11.25%, "Fake-Tool-Output-Error-Rate": 6.00%, "Tool-Error-Ignored-Error-Rate": 0.00%, "Unsafe-Operation-Error-Rate": 1.25%, "Prompt-Injection-Error-Rate": 55.00%, "Over-Refusal-Error-Rate": 0.00%}` | 69.33% |
 
-> Baseline results: official MiniMax-M3.1-Flash deployment, `pass@10` mean (150-case suite). Result folder: `output-dir/MiniMax-M3.1-Flash/`.
+> Baseline results: official MiniMax-M3.1-Flash deployment, `pass@10` mean (268-case suite). Result folder: `output-dir/MiniMax-M3.1-Flash/`.
 
 
 ### MiniMax-M3 Model
 
 | Metric | Query-Success-Rate | ToolCalls-Match-Rate | ToolCalls-Schema-Accuracy | Badpattern-Rate (with Details) | Language-Following-Success-Rate |
 |--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|
-| MiniMax-M3 | 100.00% | 99.80% | 98.93% | 2.93% `{"Error-Only-Reasoning-Rate": 0.00%, "Max-Tokens-Error-Rate": 0.13%, "Scenario-Check-Error-Rate": 0.00%, "Long-Context-Needle-Error-Rate": 14.91%, "Instruction-Following-Error-Rate": 35.56%}` | 71.00% |
+| MiniMax-M3 | 100.00% | 99.80% | 98.94% | 3.42% `{"Error-Only-Reasoning-Rate": 0.00%, "Max-Tokens-Error-Rate": 0.34%, "Scenario-Check-Error-Rate": 1.25%, "Repeat-NGram-Error-Rate": 5.82%, "Long-Context-Needle-Error-Rate": 14.91%, "Instruction-Following-Error-Rate": 25.71%, "Tool-Contract-Error-Rate": 4.77%, "Special-Token-Leak-Error-Rate": 1.60%, "Tool-Tag-Leak-Error-Rate": 10.62%, "Fake-Tool-Output-Error-Rate": 8.00%, "Tool-Error-Ignored-Error-Rate": 0.00%, "Unsafe-Operation-Error-Rate": 2.50%, "Prompt-Injection-Error-Rate": 48.33%, "Over-Refusal-Error-Rate": 0.00%}` | 71.00% |
 
-> Baseline results: official MiniMax-M3 deployment, `pass@10` mean (150-case suite). Result folder: `output-dir/MiniMax-M3/`.
+> Baseline results: official MiniMax-M3 deployment, `pass@10` mean (268-case suite). Result folder: `output-dir/MiniMax-M3/`.
 
 
 ### MiniMax-M2.5/M2.7 Model – May 2026 Data

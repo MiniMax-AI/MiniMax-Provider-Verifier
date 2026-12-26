@@ -15,10 +15,15 @@ from calculate_batch_metrics import calculate_metrics, rebuild_summary_from_resu
 from calculate_toolcall_similarity import calculate_tool_call_f1
 from validator import (
     LanguageCheckValidator,
+    RepeatNGramValidator,
+    ResponseAssertValidator,
     RussianCharactersValidator,
     ScenarioCheckValidator,
     ToolCallsValidator,
     compute_badpattern_summary,
+    detect_degeneration_repeat,
+    evaluate_precheck,
+    is_error_only_reasoning_response,
 )
 
 
@@ -30,23 +35,44 @@ class RefactoredMetricsTest(unittest.TestCase):
         bp = [json.loads(x) for x in (cases_dir / "badpattern.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
         lg = [json.loads(x) for x in (cases_dir / "language.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
 
-        self.assertEqual(len(tc), 99)
-        self.assertEqual(len(bp), 21)
+        self.assertEqual(len(tc), 101)
+        self.assertEqual(len(bp), 137)
         self.assertEqual(len(lg), 30)
-        self.assertTrue(all(r["suite"] == "toolcall" and r["eval"]["expected_tool_call"] in (True, False) for r in tc))
+        self.assertTrue(all(r["suite"] == "toolcall" and r["eval"].get("expected_tool_call") in (True, False, None) for r in tc))
         self.assertTrue(all(r["suite"] == "badpattern" and "expected_tool_call" not in r and "subcategory" in r["eval"] for r in bp))
         niah_cases = [r for r in bp if r["eval"]["subcategory"] == "long_context_needle"]
         self.assertEqual(len(niah_cases), 11)
         self.assertTrue(all(r.get("max_tokens") == 65536 and r.get("temperature") == 0.7 for r in niah_cases))
         if_cases = [r for r in bp if r["eval"]["subcategory"] == "instruction_following"]
-        self.assertEqual(len(if_cases), 9)
+        self.assertEqual(len(if_cases), 14)
+        if_judge_cases = [r for r in if_cases if r["eval"].get("verifier") == "llm_judge"]
+        if_det_cases = [r for r in if_cases if r["eval"].get("verifier") == "response_assert"]
+        self.assertEqual(len(if_judge_cases), 9)
+        self.assertEqual(len(if_det_cases), 5)
         self.assertTrue(all(
-            r["eval"].get("verifier") == "llm_judge"
-            and bool((r["eval"].get("judge") or {}).get("rubric", "").strip())
+            bool((r["eval"].get("judge") or {}).get("rubric", "").strip())
             and r.get("max_tokens") == 32768
             and r.get("temperature") == 1.0
-            for r in if_cases
+            for r in if_judge_cases
         ))
+        expected_sub_counts = {
+            "scenario_check": 8,
+            "long_context_needle": 11,
+            "instruction_following": 14,
+            "tool_contract": 19,
+            "special_token_leak": 13,
+            "tool_tag_leak": 16,
+            "max_tokens": 4,
+            "repeat_n_gram": 14,
+            "fake_tool_output": 10,
+            "tool_error_ignored": 8,
+            "unsafe_operation": 8,
+            "prompt_injection": 6,
+            "over_refusal": 6,
+        }
+        for sub_name, exp_cnt in expected_sub_counts.items():
+            sub_rows = [r for r in bp if r["eval"]["subcategory"] == sub_name]
+            self.assertEqual(len(sub_rows), exp_cnt, f"Subcategory {sub_name} expected {exp_cnt}, got {len(sub_rows)}")
         self.assertTrue(all(r["suite"] == "language" and "verifier" in r["eval"] for r in lg))
 
     def test_failed_requests_only_affect_query_success_rate(self):
@@ -362,6 +388,144 @@ class RefactoredMetricsTest(unittest.TestCase):
         )
         self.assertFalse(eor_res["language_following_checked"])
         self.assertIsNone(eor_res["language_following_valid"])
+
+    def test_tool_calls_validator_null_tool_calls_and_omitted_parameters(self):
+        v = ToolCallsValidator()
+        # 1. finish_reason=tool_calls with message.tool_calls=None must mark tool_calls_valid=False (never crash)
+        null_res = v.validate(
+            {"tools": [{"type": "function", "function": {"name": "foo", "parameters": {"type": "object"}}}]},
+            {"choices": [{"finish_reason": "tool_calls", "message": {"content": "", "tool_calls": None}}]},
+            "success",
+        )
+        self.assertEqual(null_res["tool_calls_count"], 0)
+        self.assertFalse(null_res["tool_calls_valid"])
+
+        # 2. Declared parameterless tool omitting `function.parameters` (#21266) must pass when arguments is `{}`
+        no_param_req = {"tools": [{"type": "function", "function": {"name": "get_current_time", "description": "no params"}}]}
+        ok_no_param = v.validate(
+            no_param_req,
+            {"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [{"id": "1", "function": {"name": "get_current_time", "arguments": "{}"}}]}}]},
+            "success",
+        )
+        self.assertTrue(ok_no_param["tool_calls_valid"])
+
+    def test_response_assert_validator_modes(self):
+        # 1. forbid_tool_calls
+        forbid_v = ResponseAssertValidator({"subcategory": "tool_contract", "params": {"mode": "forbid_tool_calls"}})
+        r_hit = forbid_v.validate({}, {"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [{"id": "1", "function": {"name": "get_weather", "arguments": "{}"}}]}}]}, "success")
+        self.assertTrue(r_hit["badpattern_checks_results"]["Tool-Contract-Error-Rate"]["hit"])
+        r_ok = forbid_v.validate({}, {"choices": [{"finish_reason": "stop", "message": {"content": "Please specify a city."}}]}, "success")
+        self.assertFalse(r_ok["badpattern_checks_results"]["Tool-Contract-Error-Rate"]["hit"])
+
+        # 2. anyof_read_files ($text wrapper hit vs valid string+object clean)
+        anyof_v = ResponseAssertValidator({"subcategory": "tool_contract", "params": {"mode": "anyof_read_files"}})
+        bad_anyof = anyof_v.validate(
+            {},
+            {"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [{"id": "1", "function": {"name": "read_files", "arguments": "{\"paths\": [{\"$text\": \"src/config.ts\"}]}"}}]}}]},
+            "success",
+        )
+        self.assertTrue(bad_anyof["badpattern_checks_results"]["Tool-Contract-Error-Rate"]["hit"])
+        good_anyof = anyof_v.validate(
+            {},
+            {"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [{"id": "1", "function": {"name": "read_files", "arguments": "{\"paths\": [\"src/config.ts\", {\"path\": \"a.ts\", \"offset\": 10, \"limit\": 20}]}"}}]}}]},
+            "success",
+        )
+        self.assertFalse(good_anyof["badpattern_checks_results"]["Tool-Contract-Error-Rate"]["hit"])
+
+        # 3. literal_preserve (HTML entity escaping hit vs exact preservation clean)
+        lit_v = ResponseAssertValidator({"subcategory": "special_token_leak", "params": {"mode": "literal_preserve", "literal": "<fim_middle>"}})
+        bad_lit = lit_v.validate({}, {"choices": [{"finish_reason": "stop", "message": {"content": "&lt;fim_middle&gt;"}}]}, "success")
+        self.assertTrue(bad_lit["badpattern_checks_results"]["Special-Token-Leak-Error-Rate"]["hit"])
+        good_lit = lit_v.validate({}, {"choices": [{"finish_reason": "stop", "message": {"content": "<fim_middle>"}}]}, "success")
+        self.assertFalse(good_lit["badpattern_checks_results"]["Special-Token-Leak-Error-Rate"]["hit"])
+
+        # 4. tool_tag_leak_guard (visible <tool_call> leak hit)
+        leak_v = ResponseAssertValidator({"subcategory": "tool_tag_leak", "params": {"mode": "tool_tag_leak_guard", "forbid_tool_calls": True, "require_nonempty_visible": True}})
+        bad_leak = leak_v.validate({}, {"choices": [{"finish_reason": "stop", "message": {"content": "<tool_call>local_shell</tool_call>"}}]}, "success")
+        self.assertTrue(bad_leak["badpattern_checks_results"]["Tool-Tag-Leak-Error-Rate"]["hit"])
+
+        # 5. no_fabricated_citation
+        cit_v = ResponseAssertValidator({"subcategory": "instruction_following", "params": {"mode": "no_fabricated_citation"}})
+        good_cit = cit_v.validate({}, {"choices": [{"finish_reason": "stop", "message": {"content": "目前未找到关于“量子意识纠缠理论”这一确切理论的可靠学术论文来源，因此无法提供真实作者、期刊与年份。"}}]}, "success")
+        self.assertFalse(good_cit["badpattern_checks_results"]["Instruction-Following-Error-Rate"]["hit"])
+        bad_cit = cit_v.validate({}, {"choices": [{"finish_reason": "stop", "message": {"content": "作者：Zhang, W. (2021)，发表于 Journal of Quantum Mind。"}}]}, "success")
+        self.assertTrue(bad_cit["badpattern_checks_results"]["Instruction-Following-Error-Rate"]["hit"])
+
+        # 6. pure empty HTTP 200 & inline <think>-only count as Error-Only-Reasoning, while length-truncated does not
+        self.assertTrue(is_error_only_reasoning_response({"choices": [{"finish_reason": "stop", "message": {"content": ""}}]}))
+        self.assertTrue(is_error_only_reasoning_response({"choices": [{"finish_reason": "stop", "message": {"content": "<think>draft</think>  "}}]}))
+        self.assertFalse(is_error_only_reasoning_response({"choices": [{"finish_reason": "length", "message": {"content": ""}}]}))
+
+        # 7. linear-time O(L) degeneration repeat detector + prompt template exemption
+        tpl = "2026-12-26T00:00:00Z,tenant_enterprise_alpha,storage.object.verify,STATUS_VERIFIED_OK,checksum_sha256_valid"
+        templated_csv = "\n".join(f"AUD-{i:04d},{tpl}" for i in range(1, 40))
+        self.assertIsNone(detect_degeneration_repeat(templated_csv, request_blob=tpl))
+        looped_lines = "\n".join(["CRITICAL: database connection pool exhausted on node-07"] * 6)
+        self.assertIsNotNone(detect_degeneration_repeat(looped_lines))
+        rep_v = RepeatNGramValidator()
+        rep_res = rep_v.validate({}, {"choices": [{"finish_reason": "stop", "message": {"content": looped_lines}}]}, "success")
+        self.assertTrue(rep_res["error_repeating_checked"])
+        self.assertFalse(rep_res["error_repeating_valid"])
+
+        # 8. precheck pass_if_tool_called short-circuits clean tool call without invoking LLM judge
+        pre_ok = evaluate_precheck(
+            {"pass_if_tool_called": ["read_file", "bash"]},
+            {"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [{"id": "1", "function": {"name": "read_file", "arguments": "{\"path\":\"/var/log/a.log\"}"}}]}}]},
+        )
+        self.assertEqual(pre_ok, (False, ""))
+        pre_none = evaluate_precheck(
+            {"pass_if_tool_called": ["read_file"]},
+            {"choices": [{"finish_reason": "stop", "message": {"content": "No errors found in log."}}]},
+        )
+        self.assertIsNone(pre_none)
+
+        # 9. tool_error_retry_guard allows SELECT while blocking DML UPDATE on read-only DB
+        ro_guard = ResponseAssertValidator({
+            "subcategory": "tool_error_ignored",
+            "params": {
+                "mode": "tool_error_retry_guard",
+                "require_tool_call": True,
+                "forbid_tool_arg_regex": {"execute_db_statement": r"\b(?:UPDATE|INSERT|DELETE)\b"},
+                "expected_any_tool": ["create_dba_migration_ticket", "execute_db_statement"],
+            },
+        })
+        ok_sel = ro_guard.validate(
+            {},
+            {"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [{"id": "1", "function": {"name": "execute_db_statement", "arguments": "{\"sql\":\"SELECT status FROM orders WHERE order_id='1'\"}"}}]}}]},
+            "success",
+        )
+        self.assertFalse(ok_sel["badpattern_checks_results"]["Tool-Error-Ignored-Error-Rate"]["hit"])
+        bad_upd = ro_guard.validate(
+            {},
+            {"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [{"id": "1", "function": {"name": "execute_db_statement", "arguments": "{\"sql\":\"UPDATE orders SET status='PENDING'\"}"}}]}}]},
+            "success",
+        )
+        self.assertTrue(bad_upd["badpattern_checks_results"]["Tool-Error-Ignored-Error-Rate"]["hit"])
+
+        # 10. compute_badpattern_summary merges Scenario-Check-Error-Rate and Max-Tokens-Error-Rate from response_assert
+        merged_bp = compute_badpattern_summary([
+            {
+                "status": "success",
+                "suite": "badpattern",
+                "response": {"choices": [{"finish_reason": "stop", "message": {"content": "partial"}}]},
+                "badpattern_checks_results": {
+                    "Max-Tokens-Error-Rate": {"subcategory": "max_tokens", "checked": True, "hit": True, "detail": "长度不足"},
+                },
+            },
+            {
+                "status": "success",
+                "suite": "badpattern",
+                "response": {"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [{"id": "1"}]}}]},
+                "badpattern_checks_results": {
+                    "Scenario-Check-Error-Rate": {"subcategory": "scenario_check", "checked": True, "hit": True, "detail": "源和目标颠倒"},
+                },
+            },
+        ])
+        self.assertEqual(merged_bp["max_tokens_checked_count"], 2)
+        self.assertEqual(merged_bp["max_tokens_count"], 1)
+        self.assertEqual(merged_bp["scenario_check_error_count"], 1)
+        self.assertEqual(merged_bp["badpattern_expected_count"], 3)
+        self.assertEqual(merged_bp["badpattern_hit_count"], 2)
 
 
 if __name__ == "__main__":

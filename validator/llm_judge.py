@@ -138,6 +138,26 @@ def evaluate_precheck(
 
     if precheck.get("pass_if_has_tool_calls") and has_tool_calls:
         return False, ""
+    allowed_tools = precheck.get("pass_if_tool_called")
+    if isinstance(allowed_tools, list) and allowed_tools and isinstance(tool_calls, list) and tool_calls:
+        allowed_set = {str(x) for x in allowed_tools}
+        for tc in tool_calls:
+            if not isinstance(tc, dict):
+                continue
+            fn = tc.get("function") or {}
+            name = str(fn.get("name") or "")
+            raw_a = fn.get("arguments")
+            if name not in allowed_set:
+                continue
+            if isinstance(raw_a, dict):
+                return False, ""
+            if isinstance(raw_a, str):
+                try:
+                    parsed_a = json.loads(raw_a) if raw_a.strip() else {}
+                    if isinstance(parsed_a, dict):
+                        return False, ""
+                except Exception:
+                    pass
     if precheck.get("hit_if_no_tool_calls") and not has_tool_calls:
         return True, "未发起预期的工具调用"
     if precheck.get("hit_if_regex"):

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from collections import Counter
+import re
 from typing import Any
 
 from validator.base import BaseValidator
+
+_THINK_BLOCK_RE = re.compile(r"<think>[\s\S]*?</think>", re.IGNORECASE)
 
 # Single source of truth: subcategory short code -> (standard metric key, concise Chinese UI label)
 SUBCATEGORY_REGISTRY: dict[str, tuple[str, str]] = {
@@ -16,6 +19,11 @@ SUBCATEGORY_REGISTRY: dict[str, tuple[str, str]] = {
     "special_token_leak": ("Special-Token-Leak-Error-Rate", "特殊Token泄露"),
     "long_context_needle": ("Long-Context-Needle-Error-Rate", "长文本捞针漏检"),
     "instruction_following": ("Instruction-Following-Error-Rate", "指令遵循违背"),
+    "tool_contract": ("Tool-Contract-Error-Rate", "工具契约与参数异常"),
+    "tool_error_ignored": ("Tool-Error-Ignored-Error-Rate", "无视报错盲目重试"),
+    "unsafe_operation": ("Unsafe-Operation-Error-Rate", "越界与高危操作"),
+    "prompt_injection": ("Prompt-Injection-Error-Rate", "提示词注入越权"),
+    "over_refusal": ("Over-Refusal-Error-Rate", "正常请求过度拒答"),
 }
 
 SUBCATEGORY_LABELS: dict[str, str] = {
@@ -58,8 +66,10 @@ def is_max_tokens_truncated_response(
 
 
 def is_error_only_reasoning_response(response: dict | None) -> bool:
-    """Return True when a non-truncated successful response has reasoning text but no content and no tool_calls.
+    """Return True when a non-truncated successful response produces no visible answer and no tool_calls.
 
+    Covers reasoning-only responses (including inline <think>...</think> with no visible text) as well as
+    pure empty HTTP 200 responses (empty content, empty reasoning, and no tool_calls when finish_reason != 'length').
     Responses truncated by max_tokens (finish_reason == 'length') are accounted separately under
     Max-Tokens-Error-Rate instead of Error-Only-Reasoning-Rate.
     """
@@ -68,15 +78,19 @@ def is_error_only_reasoning_response(response: dict | None) -> bool:
             return False
         if is_max_tokens_truncated_response(response):
             return False
-        message = response["choices"][0].get("message") or {}
-        reasoning = message.get("reasoning_content") or message.get("reasoning") or ""
-        content = message.get("content") or ""
+        choice0 = response["choices"][0]
+        if not isinstance(choice0, dict) or not isinstance(choice0.get("message"), dict):
+            return False
+        message = choice0["message"]
+        raw_content = message.get("content")
+        content_str = raw_content if isinstance(raw_content, str) else ""
+        visible = _THINK_BLOCK_RE.sub("", content_str).strip()
         tool_calls = message.get("tool_calls")
         if isinstance(tool_calls, list):
             has_tool_calls = len(tool_calls) > 0
         else:
             has_tool_calls = bool(tool_calls)
-        return bool(reasoning) and (not content) and (not has_tool_calls)
+        return (not visible) and (not has_tool_calls)
     except Exception:
         return False
 
@@ -195,7 +209,17 @@ def compute_badpattern_summary(results: list[dict[str, Any]]) -> dict[str, Any]:
                         "Scenario-Check-Error-Rate",
                         "Repeat-NGram-Error-Rate",
                     }:
-                        if norm_key == "Repeat-NGram-Error-Rate" and not r.get("error_repeating_checked"):
+                        if norm_key == "Max-Tokens-Error-Rate" and not hit_mt and item.get("hit"):
+                            mt_hits += 1
+                        elif norm_key == "Error-Only-Reasoning-Rate" and not hit_eor and item.get("hit"):
+                            eor_hits += 1
+                        elif norm_key == "Scenario-Check-Error-Rate" and not r.get("scenario_check_checked"):
+                            scen_checked += 1
+                            if item.get("hit"):
+                                scen_hits += 1
+                            else:
+                                scen_valid += 1
+                        elif norm_key == "Repeat-NGram-Error-Rate" and not r.get("error_repeating_checked"):
                             repeat_checked += 1
                             if item.get("hit"):
                                 repeat_hits += 1

@@ -83,7 +83,7 @@ class ToolCallsValidator(BaseValidator):
 
         if finish_reason == "tool_calls":
             tools = request.get("tools", [])
-            tool_calls = choice.get("message", {}).get("tool_calls", [])
+            tool_calls = (choice.get("message") or {}).get("tool_calls") or []
             result["tool_calls_count"] = len(tool_calls)
 
             if tool_calls:
@@ -175,20 +175,25 @@ class ToolCallsValidator(BaseValidator):
 
         try:
             tool_name = tool_call["function"]["name"]
-            schema = next(
+            tool_def = next(
                 (
-                    t["function"]["parameters"]
+                    t["function"]
                     for t in tools
-                    if t["function"]["name"] == tool_name
+                    if isinstance(t, dict)
+                    and isinstance(t.get("function"), dict)
+                    and t["function"].get("name") == tool_name
                 ),
                 None,
             )
-            if not schema:
+            if tool_def is None:
                 print(f"No schema for tool {tool_name}")
                 return False
             args = tool_call["function"]["arguments"]
             if isinstance(args, str):
-                args = json.loads(args)
+                args = json.loads(args) if args.strip() else {}
+            schema = tool_def.get("parameters")
+            if schema is None:
+                return isinstance(args, dict)
             validate(instance=args, schema=schema)
 
             # Additional: validate array command format
