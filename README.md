@@ -43,25 +43,27 @@ The evaluation results below are computed using our initial release of test prom
 
 | Metric | Query-Success-Rate | ToolCalls-Match-Rate | ToolCalls-Schema-Accuracy | Badpattern-Rate (with Details) | Language-Following-Success-Rate |
 |--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|
-| MiniMax-M4 | 100.00% | 100.00% | 99.52% | 0.00% `{"Error-Only-Reasoning-Rate": 0.00%, "Scenario-Check-Error-Rate": 0.00%}` | 100.00% |
+| MiniMax-M4 | 100.00% | 100.00% | 99.52% | 1.99% `{"Error-Only-Reasoning-Rate": 0.00%, "Max-Tokens-Error-Rate": 0.27%, "Scenario-Check-Error-Rate": 0.00%, "Long-Context-Needle-Error-Rate": 2.91%, "Instruction-Following-Error-Rate": 30.00%}` | 94.33% |
 
-> Baseline results: official MiniMax-M4 deployment, `pass@10` mean. Result folder: `output-dir/MiniMax-M4/`.
+> Baseline results: official MiniMax-M4 deployment, `pass@10` mean (150-case suite). Result folder: `output-dir/MiniMax-M4/`.
 
 
 ### MiniMax-M3.1-Flash Model
 
 | Metric | Query-Success-Rate | ToolCalls-Match-Rate | ToolCalls-Schema-Accuracy | Badpattern-Rate (with Details) | Language-Following-Success-Rate |
 |--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|
-| MiniMax-M3.1-Flash | 100.00% | 99.70% | 99.64% | 0.10% `{"Error-Only-Reasoning-Rate": 0.00%, "Scenario-Check-Error-Rate": 10.00%}` | 85.00% |
+| MiniMax-M3.1-Flash | 100.00% | 99.70% | 99.64% | 2.58% `{"Error-Only-Reasoning-Rate": 0.07%, "Max-Tokens-Error-Rate": 0.07%, "Scenario-Check-Error-Rate": 10.00%, "Long-Context-Needle-Error-Rate": 11.09%, "Instruction-Following-Error-Rate": 32.22%}` | 69.33% |
 
-> Baseline results: official MiniMax-M3.1-Flash deployment, `pass@10` mean. Result folder: `output-dir/MiniMax-M3.1-Flash/`.
+> Baseline results: official MiniMax-M3.1-Flash deployment, `pass@10` mean (150-case suite). Result folder: `output-dir/MiniMax-M3.1-Flash/`.
 
 
-### MiniMax-M3 Model – June 2026 Data
+### MiniMax-M3 Model
 
-| Metric | Query-Success-Rate | ToolCalls-Match-Rate | ToolCalls-Schema-Accuracy | Error-Only-Reasoning-Rate | Language-Following-Success-Rate | Scenario-Check-Pass-Rate |
-|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|--------------------------|
-| MiniMax-M3 | 100.00% | 98.80% | 98.93% | 0.00% | 100.00% | 100.00% |
+| Metric | Query-Success-Rate | ToolCalls-Match-Rate | ToolCalls-Schema-Accuracy | Badpattern-Rate (with Details) | Language-Following-Success-Rate |
+|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|
+| MiniMax-M3 | 100.00% | 99.80% | 98.93% | 2.93% `{"Error-Only-Reasoning-Rate": 0.00%, "Max-Tokens-Error-Rate": 0.13%, "Scenario-Check-Error-Rate": 0.00%, "Long-Context-Needle-Error-Rate": 14.91%, "Instruction-Following-Error-Rate": 35.56%}` | 71.00% |
+
+> Baseline results: official MiniMax-M3 deployment, `pass@10` mean (150-case suite). Result folder: `output-dir/MiniMax-M3/`.
 
 
 ### MiniMax-M2.5/M2.7 Model – May 2026 Data

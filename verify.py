@@ -20,7 +20,9 @@ from validator import (
     AsyncLLMJudge,
     BaseValidator,
     JudgeRuntimeConfig,
+    LanguageCheckValidator,
     PatternCheckValidator,
+    ResponseAssertValidator,
     ToolCallsValidator,
     RussianCharactersValidator,
     RepeatNGramValidator,
@@ -96,9 +98,11 @@ def compute_hash(obj: dict) -> str:
 VALIDATOR_REGISTRY = {
     "tool_calls": ToolCallsValidator,
     "contains_russian_characters_unicode": RussianCharactersValidator,
+    "language_check": LanguageCheckValidator,
     "repeat_n_gram": RepeatNGramValidator,
     "scenario_check": ScenarioCheckValidator,
     "pattern_check": PatternCheckValidator,
+    "response_assert": ResponseAssertValidator,
     "badpattern": BadpatternValidator,
 }
 
@@ -279,9 +283,9 @@ class ValidatorRunner:
             return default_suite
         eval_spec = normalize_eval_spec(raw_req)
         check_types = set(eval_spec.get("verifiers") or [])
-        if "contains_russian_characters_unicode" in check_types:
+        if check_types & {"contains_russian_characters_unicode", "language_check"}:
             return "language"
-        if check_types & {"scenario_check", "repeat_n_gram", "pattern_check", "llm_judge", "badpattern"}:
+        if check_types & {"scenario_check", "repeat_n_gram", "pattern_check", "response_assert", "llm_judge", "badpattern"}:
             return "badpattern"
         if eval_spec.get("subcategory") and eval_spec.get("expected_tool_call") is None:
             return "badpattern"
@@ -575,6 +579,10 @@ class ValidatorRunner:
                 for check_type in check_types:
                     if check_type == "pattern_check":
                         validators_to_run.append(PatternCheckValidator(eval_spec))
+                    elif check_type == "response_assert":
+                        validators_to_run.append(ResponseAssertValidator(eval_spec))
+                    elif check_type == "language_check":
+                        validators_to_run.append(LanguageCheckValidator(eval_spec))
                     elif check_type in VALIDATOR_REGISTRY:
                         validator_class = VALIDATOR_REGISTRY[check_type]
                         if isinstance(validator_class, type):

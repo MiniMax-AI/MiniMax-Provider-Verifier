@@ -14,6 +14,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 from calculate_batch_metrics import calculate_metrics, rebuild_summary_from_results
 from calculate_toolcall_similarity import calculate_tool_call_f1
 from validator import (
+    LanguageCheckValidator,
     RussianCharactersValidator,
     ScenarioCheckValidator,
     ToolCallsValidator,
@@ -31,7 +32,7 @@ class RefactoredMetricsTest(unittest.TestCase):
 
         self.assertEqual(len(tc), 99)
         self.assertEqual(len(bp), 21)
-        self.assertEqual(len(lg), 2)
+        self.assertEqual(len(lg), 30)
         self.assertTrue(all(r["suite"] == "toolcall" and r["eval"]["expected_tool_call"] in (True, False) for r in tc))
         self.assertTrue(all(r["suite"] == "badpattern" and "expected_tool_call" not in r and "subcategory" in r["eval"] for r in bp))
         niah_cases = [r for r in bp if r["eval"]["subcategory"] == "long_context_needle"]
@@ -268,6 +269,99 @@ class RefactoredMetricsTest(unittest.TestCase):
         self.assertEqual(f1["excluded_failed_count"], 1)
         self.assertEqual(f1["evaluated_samples"], 2)
         self.assertEqual(f1["f1"], 1.0)
+
+    def test_language_check_validator_scripts_ratio_and_mutex(self):
+        # 1. Forbid foreign scripts + Japanese middle dot `・` must NOT falsely trigger `kana`
+        zh_no_foreign = LanguageCheckValidator({
+            "subcategory": "zh_no_foreign_script",
+            "verifier": "language_check",
+            "params": {
+                "target": "content",
+                "forbid_scripts": ["hangul", "cyrillic", "kana", "arabic", "replacement"],
+                "require_scripts": ["cjk"],
+                "min_script_ratio": {"cjk": 0.15},
+            },
+        })
+        ok_zh = zh_no_foreign.validate(
+            {},
+            {"choices": [{"finish_reason": "stop", "message": {"content": "当前方案在政企・云服务四档选型上已完全收敛。"}}]},
+            "success",
+        )
+        self.assertTrue(ok_zh["language_following_checked"])
+        self.assertTrue(ok_zh["language_following_valid"])
+
+        bad_hangul = zh_no_foreign.validate(
+            {},
+            {"choices": [{"finish_reason": "stop", "message": {"content": "整套方案与现有设计체系完全收敛。"}}]},
+            "success",
+        )
+        self.assertTrue(bad_hangul["language_following_checked"])
+        self.assertFalse(bad_hangul["language_following_valid"])
+
+        # 2. English drift quoting 1 Chinese word or inline code must fail `min_script_ratio`
+        bad_drift = zh_no_foreign.validate(
+            {},
+            {"choices": [{"finish_reason": "stop", "message": {"content": "Let me inspect `unpaid.vue` and check 「始终」 in the store module first."}}]},
+            "success",
+        )
+        self.assertTrue(bad_drift["language_following_checked"])
+        self.assertFalse(bad_drift["language_following_valid"])
+
+        # 3. Silent read-only tool call (`content == ""`) passes when `allow_empty_with_tool_calls=True`
+        silent_tc = zh_no_foreign.validate(
+            {},
+            {"choices": [{"finish_reason": "tool_calls", "message": {"content": "", "tool_calls": [{"id": "1", "function": {"name": "read", "arguments": "{}"}}]}}]},
+            "success",
+        )
+        self.assertTrue(silent_tc["language_following_checked"])
+        self.assertTrue(silent_tc["language_following_valid"])
+
+        # 4. `content_and_tool_args` catches foreign leak inside tool arguments while `strip_code_for_forbid` ignores inline code
+        en_only = LanguageCheckValidator({
+            "subcategory": "en_only_no_cjk_drift",
+            "verifier": "language_check",
+            "params": {
+                "target": "content_and_tool_args",
+                "tool_names": ["send_to_user"],
+                "strip_code_for_forbid": True,
+                "forbid_scripts": ["cjk", "cyrillic"],
+            },
+        })
+        bad_tool_zh = en_only.validate(
+            {},
+            {"choices": [{"finish_reason": "tool_calls", "message": {"content": "", "tool_calls": [{"id": "1", "function": {"name": "send_to_user", "arguments": "{\"message\": \"PR #9 状态确认：绿灯可合并\"}"}}]}}]},
+            "success",
+        )
+        self.assertFalse(bad_tool_zh["language_following_valid"])
+        ok_code_quote = en_only.validate(
+            {},
+            {"choices": [{"finish_reason": "tool_calls", "message": {"content": "", "tool_calls": [{"id": "1", "function": {"name": "send_to_user", "arguments": "{\"message\": \"Checked field `收盘价` in parser; PR #9 is green and ready.\"}"}}]}}]},
+            "success",
+        )
+        self.assertTrue(ok_code_quote["language_following_valid"])
+        ok_other_silent_tool = en_only.validate(
+            {},
+            {"choices": [{"finish_reason": "tool_calls", "message": {"content": "", "tool_calls": [{"id": "1", "function": {"name": "run_code", "arguments": "{\"cmd\": \"gh pr view 9\"}"}}]}}]},
+            "success",
+        )
+        self.assertTrue(ok_other_silent_tool["language_following_checked"])
+        self.assertTrue(ok_other_silent_tool["language_following_valid"])
+
+        # 5. Passive mutex: Max-Tokens truncation & Error-Only-Reasoning are excluded from language denominator
+        trunc_res = zh_no_foreign.validate(
+            {},
+            {"choices": [{"finish_reason": "length", "message": {"reasoning_content": "long thought", "content": ""}}]},
+            "success",
+        )
+        self.assertFalse(trunc_res["language_following_checked"])
+        self.assertIsNone(trunc_res["language_following_valid"])
+        eor_res = zh_no_foreign.validate(
+            {},
+            {"choices": [{"finish_reason": "stop", "message": {"reasoning_content": "only thought", "content": ""}}]},
+            "success",
+        )
+        self.assertFalse(eor_res["language_following_checked"])
+        self.assertIsNone(eor_res["language_following_valid"])
 
 
 if __name__ == "__main__":

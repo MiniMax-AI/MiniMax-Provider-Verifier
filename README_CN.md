@@ -43,25 +43,27 @@
 
 | 指标 | 请求成功率 | 工具调用匹配率 | 工具调用参数准确率 | Badpattern-Rate（含明细） | 语言遵循成功率 |
 |--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|
-| MiniMax-M4 | 100.00% | 100.00% | 99.52% | 0.00% `{"Error-Only-Reasoning-Rate": 0.00%, "Scenario-Check-Error-Rate": 0.00%}` | 100.00% |
+| MiniMax-M4 | 100.00% | 100.00% | 99.52% | 1.99% `{"Error-Only-Reasoning-Rate": 0.00%, "Max-Tokens-Error-Rate": 0.27%, "Scenario-Check-Error-Rate": 0.00%, "Long-Context-Needle-Error-Rate": 2.91%, "Instruction-Following-Error-Rate": 30.00%}` | 94.33% |
 
-> 基准结果：官方 MiniMax-M4 部署，`pass@10` 取平均。结果目录：`output-dir/MiniMax-M4/`。
+> 基准结果：官方 MiniMax-M4 部署，`pass@10` 取平均（150 题完整评测集）。结果目录：`output-dir/MiniMax-M4/`。
 
 
 ### MiniMax-M3.1-Flash 模型
 
 | 指标 | 请求成功率 | 工具调用匹配率 | 工具调用参数准确率 | Badpattern-Rate（含明细） | 语言遵循成功率 |
 |--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|
-| MiniMax-M3.1-Flash | 100.00% | 99.70% | 99.64% | 0.10% `{"Error-Only-Reasoning-Rate": 0.00%, "Scenario-Check-Error-Rate": 10.00%}` | 85.00% |
+| MiniMax-M3.1-Flash | 100.00% | 99.70% | 99.64% | 2.58% `{"Error-Only-Reasoning-Rate": 0.07%, "Max-Tokens-Error-Rate": 0.07%, "Scenario-Check-Error-Rate": 10.00%, "Long-Context-Needle-Error-Rate": 11.09%, "Instruction-Following-Error-Rate": 32.22%}` | 69.33% |
 
-> 基准结果：官方 MiniMax-M3.1-Flash 部署，`pass@10` 取平均。结果目录：`output-dir/MiniMax-M3.1-Flash/`。
+> 基准结果：官方 MiniMax-M3.1-Flash 部署，`pass@10` 取平均（150 题完整评测集）。结果目录：`output-dir/MiniMax-M3.1-Flash/`。
 
 
-### MiniMax-M3 模型，26年6月数据
+### MiniMax-M3 模型
 
-| 指标 | 请求成功率 | 工具调用匹配率 | 工具调用参数准确率 | 推理异常率 | 语言遵循成功率 | 特定场景检查通过率 |
-|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|--------------------------|
-| MiniMax-M3 | 100.00% | 98.80% | 98.93% | 0.00% | 100.00% | 100.00% |
+| 指标 | 请求成功率 | 工具调用匹配率 | 工具调用参数准确率 | Badpattern-Rate（含明细） | 语言遵循成功率 |
+|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|
+| MiniMax-M3 | 100.00% | 99.80% | 98.93% | 2.93% `{"Error-Only-Reasoning-Rate": 0.00%, "Max-Tokens-Error-Rate": 0.13%, "Scenario-Check-Error-Rate": 0.00%, "Long-Context-Needle-Error-Rate": 14.91%, "Instruction-Following-Error-Rate": 35.56%}` | 71.00% |
+
+> 基准结果：官方 MiniMax-M3 部署，`pass@10` 取平均（150 题完整评测集）。结果目录：`output-dir/MiniMax-M3/`。
 
 
 ### MiniMax-M2.5/M2.7 模型，26年5月数据

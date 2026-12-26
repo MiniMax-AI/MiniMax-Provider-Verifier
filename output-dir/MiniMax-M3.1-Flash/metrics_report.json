@@ -6,10 +6,10 @@
             "2. ToolCalls-Match-Rate": 0.9969696969696971,
             "3. ToolCalls-Trigger-Similarity": 0.9982106792332495,
             "4. ToolCalls-Schema-Accuracy": 0.996399885255307,
-            "5. Badpattern-Rate": 0.03079877868610263,
+            "5. Badpattern-Rate": 0.0257516339869281,
             "5a. Badpattern-Details": {
-                "Error-Only-Reasoning-Rate": 0.000819672131147541,
-                "Max-Tokens-Error-Rate": 0.000819672131147541,
+                "Error-Only-Reasoning-Rate": 0.0006666666666666668,
+                "Max-Tokens-Error-Rate": 0.0006666666666666668,
                 "Scenario-Check-Error-Rate": 0.1,
                 "Long-Context-Needle-Error-Rate": 0.11090909090909092,
                 "Instruction-Following-Error-Rate": 0.3222222222222222
@@ -19,15 +19,15 @@
                     "key": "Error-Only-Reasoning-Rate",
                     "label": "纯错误推理",
                     "hit_count": 1,
-                    "expected_count": 1220,
-                    "error_rate": 0.000819672131147541
+                    "expected_count": 1500,
+                    "error_rate": 0.0006666666666666668
                 },
                 {
                     "key": "Max-Tokens-Error-Rate",
                     "label": "超长截断",
                     "hit_count": 1,
-                    "expected_count": 1220,
-                    "error_rate": 0.000819672131147541
+                    "expected_count": 1500,
+                    "error_rate": 0.0006666666666666668
                 },
                 {
                     "key": "Scenario-Check-Error-Rate",
@@ -51,7 +51,7 @@
                     "error_rate": 0.3222222222222222
                 }
             ],
-            "6. Language-Following-Success-Rate": 0.85
+            "6. Language-Following-Success-Rate": 0.6933333333333334
         }
     },
     "results": [
@@ -63,7 +63,7 @@
                 "2. ToolCalls-Match-Rate": 1.0,
                 "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.03496503496503497,
+                "5. Badpattern-Rate": 0.029239766081871343,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
                     "Max-Tokens-Error-Rate": 0.0,
@@ -76,14 +76,14 @@
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
@@ -109,7 +109,7 @@
                         "error_rate": 0.3333333333333333
                     }
                 ],
-                "6. Language-Following-Success-Rate": 1.0
+                "6. Language-Following-Success-Rate": 0.6333333333333333
             },
             "toolcalls_trigger_similarity": {
                 "tp": 84,
@@ -136,7 +136,7 @@
                 "2. ToolCalls-Match-Rate": 0.98989898989899,
                 "3. ToolCalls-Trigger-Similarity": 0.9940119760479043,
                 "4. ToolCalls-Schema-Accuracy": 0.9879518072289156,
-                "5. Badpattern-Rate": 0.04195804195804196,
+                "5. Badpattern-Rate": 0.03508771929824561,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
                     "Max-Tokens-Error-Rate": 0.0,
@@ -149,14 +149,14 @@
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
@@ -182,7 +182,7 @@
                         "error_rate": 0.4444444444444444
                     }
                 ],
-                "6. Language-Following-Success-Rate": 0.5
+                "6. Language-Following-Success-Rate": 0.5666666666666667
             },
             "toolcalls_trigger_similarity": {
                 "tp": 83,
@@ -209,9 +209,9 @@
                 "2. ToolCalls-Match-Rate": 1.0,
                 "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.03496503496503497,
+                "5. Badpattern-Rate": 0.029239766081871343,
                 "5a. Badpattern-Details": {
-                    "Error-Only-Reasoning-Rate": 0.00819672131147541,
+                    "Error-Only-Reasoning-Rate": 0.006666666666666667,
                     "Max-Tokens-Error-Rate": 0.0,
                     "Scenario-Check-Error-Rate": 0.0,
                     "Long-Context-Needle-Error-Rate": 0.09090909090909091,
@@ -222,14 +222,14 @@
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 1,
-                        "expected_count": 122,
-                        "error_rate": 0.00819672131147541
+                        "expected_count": 150,
+                        "error_rate": 0.006666666666666667
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
@@ -255,7 +255,7 @@
                         "error_rate": 0.3333333333333333
                     }
                 ],
-                "6. Language-Following-Success-Rate": 0.5
+                "6. Language-Following-Success-Rate": 0.7333333333333333
             },
             "toolcalls_trigger_similarity": {
                 "tp": 84,
@@ -282,10 +282,10 @@
                 "2. ToolCalls-Match-Rate": 1.0,
                 "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.04225352112676056,
+                "5. Badpattern-Rate": 0.03529411764705882,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
-                    "Max-Tokens-Error-Rate": 0.00819672131147541,
+                    "Max-Tokens-Error-Rate": 0.006666666666666667,
                     "Scenario-Check-Error-Rate": 0.0,
                     "Long-Context-Needle-Error-Rate": 0.2,
                     "Instruction-Following-Error-Rate": 0.3333333333333333
@@ -295,15 +295,15 @@
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
                         "hit_count": 1,
-                        "expected_count": 122,
-                        "error_rate": 0.00819672131147541
+                        "expected_count": 150,
+                        "error_rate": 0.006666666666666667
                     },
                     {
                         "key": "Scenario-Check-Error-Rate",
@@ -328,7 +328,7 @@
                         "error_rate": 0.3333333333333333
                     }
                 ],
-                "6. Language-Following-Success-Rate": 1.0
+                "6. Language-Following-Success-Rate": 0.7
             },
             "toolcalls_trigger_similarity": {
                 "tp": 84,
@@ -355,7 +355,7 @@
                 "2. ToolCalls-Match-Rate": 1.0,
                 "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.03496503496503497,
+                "5. Badpattern-Rate": 0.029239766081871343,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
                     "Max-Tokens-Error-Rate": 0.0,
@@ -368,14 +368,14 @@
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
@@ -401,7 +401,7 @@
                         "error_rate": 0.4444444444444444
                     }
                 ],
-                "6. Language-Following-Success-Rate": 1.0
+                "6. Language-Following-Success-Rate": 0.7333333333333333
             },
             "toolcalls_trigger_similarity": {
                 "tp": 84,
@@ -428,7 +428,7 @@
                 "2. ToolCalls-Match-Rate": 1.0,
                 "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.027972027972027972,
+                "5. Badpattern-Rate": 0.023391812865497075,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
                     "Max-Tokens-Error-Rate": 0.0,
@@ -441,14 +441,14 @@
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
@@ -474,7 +474,7 @@
                         "error_rate": 0.3333333333333333
                     }
                 ],
-                "6. Language-Following-Success-Rate": 0.5
+                "6. Language-Following-Success-Rate": 0.6333333333333333
             },
             "toolcalls_trigger_similarity": {
                 "tp": 84,
@@ -501,7 +501,7 @@
                 "2. ToolCalls-Match-Rate": 1.0,
                 "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.027972027972027972,
+                "5. Badpattern-Rate": 0.023391812865497075,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
                     "Max-Tokens-Error-Rate": 0.0,
@@ -514,14 +514,14 @@
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
@@ -547,7 +547,7 @@
                         "error_rate": 0.3333333333333333
                     }
                 ],
-                "6. Language-Following-Success-Rate": 1.0
+                "6. Language-Following-Success-Rate": 0.7
             },
             "toolcalls_trigger_similarity": {
                 "tp": 84,
@@ -574,7 +574,7 @@
                 "2. ToolCalls-Match-Rate": 0.98989898989899,
                 "3. ToolCalls-Trigger-Similarity": 0.9940828402366864,
                 "4. ToolCalls-Schema-Accuracy": 0.9880952380952381,
-                "5. Badpattern-Rate": 0.02097902097902098,
+                "5. Badpattern-Rate": 0.017543859649122806,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
                     "Max-Tokens-Error-Rate": 0.0,
@@ -587,14 +587,14 @@
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
@@ -620,7 +620,7 @@
                         "error_rate": 0.3333333333333333
                     }
                 ],
-                "6. Language-Following-Success-Rate": 1.0
+                "6. Language-Following-Success-Rate": 0.6666666666666666
             },
             "toolcalls_trigger_similarity": {
                 "tp": 84,
@@ -647,7 +647,7 @@
                 "2. ToolCalls-Match-Rate": 1.0,
                 "3. ToolCalls-Trigger-Similarity": 1.0,
                 "4. ToolCalls-Schema-Accuracy": 1.0,
-                "5. Badpattern-Rate": 0.02097902097902098,
+                "5. Badpattern-Rate": 0.017543859649122806,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
                     "Max-Tokens-Error-Rate": 0.0,
@@ -660,14 +660,14 @@
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
@@ -693,7 +693,7 @@
                         "error_rate": 0.2222222222222222
                     }
                 ],
-                "6. Language-Following-Success-Rate": 1.0
+                "6. Language-Following-Success-Rate": 0.8
             },
             "toolcalls_trigger_similarity": {
                 "tp": 84,
@@ -720,7 +720,7 @@
                 "2. ToolCalls-Match-Rate": 0.98989898989899,
                 "3. ToolCalls-Trigger-Similarity": 0.9940119760479043,
                 "4. ToolCalls-Schema-Accuracy": 0.9879518072289156,
-                "5. Badpattern-Rate": 0.02097902097902098,
+                "5. Badpattern-Rate": 0.017543859649122806,
                 "5a. Badpattern-Details": {
                     "Error-Only-Reasoning-Rate": 0.0,
                     "Max-Tokens-Error-Rate": 0.0,
@@ -733,14 +733,14 @@
                         "key": "Error-Only-Reasoning-Rate",
                         "label": "纯错误推理",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
                         "key": "Max-Tokens-Error-Rate",
                         "label": "超长截断",
                         "hit_count": 0,
-                        "expected_count": 122,
+                        "expected_count": 150,
                         "error_rate": 0.0
                     },
                     {
@@ -766,7 +766,7 @@
                         "error_rate": 0.1111111111111111
                     }
                 ],
-                "6. Language-Following-Success-Rate": 1.0
+                "6. Language-Following-Success-Rate": 0.7666666666666667
             },
             "toolcalls_trigger_similarity": {
                 "tp": 83,

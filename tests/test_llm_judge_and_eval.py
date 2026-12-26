@@ -336,6 +336,25 @@ class LLMJudgeTest(unittest.TestCase):
         )
         self.assertIn("TAIL_VIOLATION_MARKER = True", msgs[1]["content"])
 
+    def test_build_judge_messages_strips_inline_think_blocks_when_reasoning_excluded(self):
+        response = {
+            "choices": [
+                {
+                    "finish_reason": "stop",
+                    "message": {
+                        "content": "<think>\nLet me understand the task in English first.\n</think>\n我先阅读这个页面的布局文件。",
+                    },
+                }
+            ]
+        }
+        msgs = build_judge_messages(
+            {"messages": [{"role": "user", "content": "全用简体中文回复"}]},
+            response,
+            {"rubric": "必须使用简体中文回复", "include_reasoning": False},
+        )
+        self.assertNotIn("Let me understand the task in English first", msgs[1]["content"])
+        self.assertIn("我先阅读这个页面的布局文件。", msgs[1]["content"])
+
 
 if __name__ == "__main__":
     unittest.main()
