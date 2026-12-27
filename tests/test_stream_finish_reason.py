@@ -71,7 +71,7 @@ def _process(chunks, raw):
     req = {"data_index": 1, "raw": raw, "prepared": prepared, "hash": "h"}
     result = asyncio.run(runner.process_request(req, 1))
     runner.results = [result]
-    runner.compute_summary()
+    runner.compute_summary(query_count=1)
     return result, runner.summary
 
 

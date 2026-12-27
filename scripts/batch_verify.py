@@ -284,7 +284,7 @@ async def main():
         "--retries",
         type=int,
         default=3,
-        help="Number of retries on failure (default: 3)",
+        help="Maximum attempts per query including the first (default: %(default)s)",
     )
     
     parser.add_argument(

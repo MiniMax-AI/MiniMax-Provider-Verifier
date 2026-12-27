@@ -92,7 +92,9 @@ class ValidatorRunner:
             api_key=self.api_key,
             base_url=self.base_url,
             timeout=self.timeout,
-            max_retries=self.max_retries,
+            # send_request owns the attempt budget, including stream failures.
+            # SDK retries would multiply the budget and bypass all_request_count.
+            max_retries=0,
             default_headers=self.default_headers or None,
         )
         if self.default_headers:
@@ -653,7 +655,7 @@ async def main():
         "--retries",
         type=int,
         default=10,
-        help="Number of retries on failure (default: 3)",
+        help="Maximum attempts per query including the first (default: %(default)s)",
     )
     parser.add_argument(
         "--extra-body",
