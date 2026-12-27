@@ -1,9 +1,12 @@
 """Count actual SDK attempts at a local HTTP endpoint."""
 
 import asyncio
+import sys
 
 import pytest
 
+import verify
+from scripts import batch_verify
 from verify import ValidatorRunner
 
 
@@ -49,3 +52,33 @@ def test_one_attempt_does_not_retry_in_the_sdk(stream, monkeypatch):
                 await runner.client.close()
 
     asyncio.run(check())
+
+
+@pytest.mark.parametrize("budget", [0, -1])
+def test_nonpositive_attempt_budget_is_rejected(budget):
+    with pytest.raises(ValueError, match="max_retries"):
+        ValidatorRunner(
+            model="test",
+            api_key="unused",
+            max_retries=budget,
+            base_url="http://127.0.0.1:1/v1",
+        )
+
+
+@pytest.mark.parametrize("budget", ["0", "-1"])
+@pytest.mark.parametrize("batch", [False, True])
+def test_invalid_attempt_budget_is_a_usage_error(batch, budget, monkeypatch, capsys):
+    """Reject the budget before opening the input or provider files."""
+    if batch:
+        main = batch_verify.main
+        args = ["batch_verify.py", "unused.jsonl", "--provider-file", "unused.json"]
+    else:
+        main = verify.main
+        args = ["verify.py", "unused.jsonl", "--model", "test"]
+        args.extend(["--base-url", "http://127.0.0.1:1/v1", "--api-key", "unused"])
+
+    monkeypatch.setattr(sys, "argv", [*args, "--retries", budget])
+    with pytest.raises(SystemExit) as exc:
+        asyncio.run(main())
+    assert exc.value.code == 2
+    assert "--retries: must be at least 1" in capsys.readouterr().err
