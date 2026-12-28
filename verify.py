@@ -412,7 +412,7 @@ class ValidatorRunner:
             choice = response["choices"][0] if response["choices"] else {}
             result["finish_reason"] = choice.get("finish_reason")
             # Extract content from response
-            message = choice.get("message", {})
+            message = choice.get("message") or {}
             resp_content = message.get("content")
 
         # Always perform 'Error Only Reasoning' detection regardless of check_type
