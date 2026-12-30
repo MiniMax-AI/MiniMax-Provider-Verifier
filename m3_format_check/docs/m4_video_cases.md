@@ -1,8 +1,8 @@
 # M4 视频模态格式校验 case 清单
 
-> 对应文件:`api_formatter/test_chat_completions.py`
+> 对应文件:`m3_format_check/m4_video_test.py`
 > 命名规范:`test_<模块编号 2 位>_<模块内顺序编号 2 位>_<场景说明>`
-> 模块数:**15**;case 函数数:**59**;pytest 收集 items 数:**84**
+> 模块数:**15**;case 函数数:**61**;pytest 收集 items 数:**86**
 
 ## 模块总览
 
@@ -18,12 +18,12 @@
 | 08 | resolution_tier | 分辨率档位 / 边界 / 像素上限 | 9 | 9 |
 | 09 | max_long_side_pixel | max_long_side_pixel(28 倍数)契约 | 3 | 8 |
 | 10 | video_size_limit | 视频大小限(≤250MB) | 5 | 5 |
-| 11 | long_video | 长视频(5/20 min) | 2 | 2 |
+| 11 | long_video | 长视频(5/10/20/30 min) | 4 | 4 |
 | 12 | media_gradient | 分辨率梯度 / 多视频梯度 | 4 | 6 |
 | 13 | video_extension | reasoning_split 等扩展字段 | 1 | 2 |
 | 14 | error_codes | 视频相关错误码 | 1 | 1 |
 | 15 | stream_usage | 视频 + 流式 usage chunk | 1 | 1 |
-| | **合计** | | **59** | **84** |
+| | **合计** | | **61** | **86** |
 
 ---
 
@@ -39,7 +39,7 @@
 | Case ID | 函数名 | 场景说明 | 主要校验点 |
 |:---:|:---|:---|:---|
 | 02_01 | `test_02_01_url_video` | 公网示例 mp4 URL(`SAMPLE_VIDEO_URL`) | HTTP 200 + content 非空(> 20 字符) |
-| 02_02 | `test_02_02_url_real_pony_cartoon` | 真实素材(春节卡通小马)经 OSS URL 输入,`max_tokens=8192` | HTTP 200 + content > 50 字符 + **主体关键词命中**(horse/pony/cartoon/马/小马/卡通/...)+ **春节场景关键词命中**(lantern/firecracker/spring festival/灯笼/鞭炮/春节/元宝/中国结/红色/金色/...) |
+| 02_02 | `test_02_02_url_real_pony_cartoon` | 真实素材(春节卡通小马)经 OSS URL 输入,`max_tokens=4096` | HTTP 200 + content > 50 字符 + **主体关键词命中**(horse/pony/cartoon/马/小马/卡通/...)+ **春节场景关键词命中**(lantern/firecracker/spring festival/灯笼/鞭炮/春节/元宝/中国结/红色/金色/...) |
 
 ## 03 video_format — 视频容器/MIME 格式
 
@@ -131,16 +131,18 @@
 | 10_04 | `test_10_04_base64_over_50mb` | Base64 方式 ~52 MB MP4(video_51mb.mp4,1280×720 / 55s 随机像素噪点视频,>50MB) | 4xx,或 HTTP 200 + content 命中视频/噪点关键词(noise/random/static/pixel/frame/video/clip/magenta/green pixel 等),证明视频帧真的进了视觉编码,排除 silent-drop fallback 文本 |
 | 10_05 | `test_10_05_url_over_250mb_summary` | URL 方式 ~254 MB MP4(video_251mb.mp4,>250MB;总结类 prompt,与 10_02 互补) | 4xx,或 HTTP 200 + content 命中火车/铁路关键词,证明视频帧真的进了视觉编码,排除 silent-drop fallback 文本 |
 
-## 11 long_video — 长视频(5/20 min)
+## 11 long_video — 长视频(5/10/20/30 min)
 
-> 默认从 `fixtures/m3_test_videos/` 读 D_300s/D_1200s.mp4(已入仓);
+> 默认从 `fixtures/m3_test_videos/` 读 D_300s/D_600s/D_1200s/D_1800s.mp4(已入仓);
 > 想换一组长视频时,设环境变量 `M3_LONG_VIDEO_DIR` 指定目录覆盖。
 > Fixture 缺失时本节 case 自动 skip。
 
 | Case ID | 函数名 | 场景说明 | 主要校验点 |
 |:---:|:---|:---|:---|
 | 11_01 | `test_11_01_long_video_5min` | D_300s.mp4(5 分钟,~5MB,默认 fps=1) | 200/4xx/5xx 软断言 |
+| 11_02 | `test_11_02_long_video_10min` | D_600s.mp4(10 分钟,默认 fps=1) | 200/4xx/5xx 软断言 |
 | 11_03 | `test_11_03_long_video_20min` | D_1200s.mp4(20 分钟,fps=0.5 控总像素) | 200/4xx/5xx 软断言 |
+| 11_04 | `test_11_04_long_video_30min` | D_1800s.mp4(30 分钟,fps=0.5 控总像素) | 200/4xx/5xx 软断言 |
 
 ## 12 media_gradient — 分辨率梯度 / 多视频梯度
 
@@ -148,8 +150,8 @@
 |:---:|:---|:---|:---|
 | 12_01 | `test_12_01_resolution_gradient[1080P\|2K]` | 视频分辨率梯度(1920×1080 / 3840×2160) | HTTP 200 |
 | 12_02 | `test_12_02_multi_video_gradient[count=3\|5]` | real_2s.mp4 × {3, 5} 段叠加梯度 | 200/4xx 软断言 |
-| 12_03 | `test_12_03_video_temporal` | real_2s.mp4 + "What happens in this video?", `max_tokens=4096` | content > 10 字符(时序理解) |
-| 12_04 | `test_12_04_image_video_combined` | 真实图 sx1.jpg + 真实视频 real_2s.mp4 同一 message, `max_tokens=4096` | content > 20 字符(图+视频双描述) |
+| 12_03 | `test_12_03_video_temporal` | real_2s.mp4 + "What happens in this video?" | content > 10 字符(时序理解) |
+| 12_04 | `test_12_04_image_video_combined` | 真实图 sx1.jpg + 真实视频 real_2s.mp4 同一 message | content > 20 字符(图+视频双描述) |
 
 ## 13 video_extension — reasoning_split 等扩展字段
 
@@ -171,7 +173,7 @@
 
 ---
 
-## 附录:parametrize 展开后的 84 个 items
+## 附录:parametrize 展开后的 86 个 items
 
 凡函数签名带 `@pytest.mark.parametrize(...)` 的会展开成多个 items。视频文件里所有 parametrize 展开因子如下:
 
@@ -190,7 +192,7 @@
 | `(filename, label) ∈ {1080P, 2K}` | 12_01 | ×2 |
 | `count ∈ {3, 5}` | 12_02 | ×2 |
 
-总 items = 59 函数 - 13 (parametrize 函数) + (2+2+2+3+4+5+3+3+3+3+4+2+2) = **84**。
+总 items = 61 函数 - 12 (parametrize 函数) + (2+2+2+3+4+5+3+3+3+3+4+2+2) = **86**。
 
 ## 附录:固定 fixture 索引
 
@@ -209,7 +211,9 @@
 | `fixtures/m3_test_videos/test_video.avi` | ~160KB | 03_07 真实 AVI smoke |
 | `fixtures/m3_test_videos/test_video.mkv` | ~160KB | 03_08 真实 MKV smoke |
 | `fixtures/m3_test_videos/D_300s.mp4` | ~5MB | 11_01 长视频 5min |
+| `fixtures/m3_test_videos/D_600s.mp4` | ~10MB | 11_02 长视频 10min |
 | `fixtures/m3_test_videos/D_1200s.mp4` | ~20MB | 11_03 长视频 20min(可 env 覆盖) |
+| `fixtures/m3_test_videos/D_1800s.mp4` | ~30MB | 11_04 长视频 30min(可 env 覆盖) |
 | `<size_fixture>/video_49mb.mp4` | ~47.4MB | 10_01 / 10_03 大小上限通过侧 |
 | `<size_fixture>/video_51mb.mp4` | ~52MB | 10_04 大视频侧(base64) |
 | `<size_fixture>/video_251mb.mp4` | ~254MB | 10_02 / 10_05 >250MB 大视频侧(URL,1920×1080 货运火车) |

@@ -1,7 +1,7 @@
 # M4 图片模态格式校验 case 清单
 
-> 对应文件:`api_formatter/test_chat_completions.py`
-> 模块 14 适用于 `api_formatter/test_chat_completions.py`。
+> 对应文件:`m3_format_check/m4_image_test.py`
+> 模块 14 适用于 `m3_format_check/m4_image_test.py`。
 > 场景说明以 `M4:` 开头的行对应 M4 套件相对基础 M3 套件新增或调整的用例。
 > 命名规范:`test_<模块编号 2 位>_<模块内顺序编号 2 位>_<场景说明>`
 > 模块数:**13**;case 函数数:**65**;pytest 收集 items 数:**110**
@@ -93,7 +93,7 @@
 |:---:|:---|:---|:---|
 | 08_01 | `test_08_01_stream_include_usage` | 流式 + stream_options.include_usage=true + 图 | HTTP 200 |
 | 08_02 | `test_08_02_multiturn_two_images[non_stream\|stream]` | 第一轮红图 + 第二轮蓝图 follow-up | HTTP 200 |
-| 08_03 | — | 已移出(原 `test_08_03_stream_usage_only_in_last_chunk`) | 同一条 SSE usage 位置规则统一收口到 `test_chat_completions.py::TestStreamProtocol::test_02_11_image_stream_usage_only_in_last_chunk`;编号保留空位不回收 |
+| 08_03 | — | 已移出(原 `test_08_03_stream_usage_only_in_last_chunk`) | 同一条 SSE usage 位置规则统一收口到 `m4_stream_test.py::TestSSEStream::test_02_11_image_stream_usage_only_in_last_chunk`;编号保留空位不回收 |
 
 ## 09 image_param — 图相关参数 / Usage 算术 / 异常容错
 

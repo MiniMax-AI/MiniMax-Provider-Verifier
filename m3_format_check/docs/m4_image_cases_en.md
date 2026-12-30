@@ -1,7 +1,7 @@
 # M4 Image Modality Format Check Case List
 
-> Source file: `api_formatter/test_chat_completions.py`
-> Module 14 applies to `api_formatter/test_chat_completions.py`.
+> Source file: `m3_format_check/m4_image_test.py`
+> Module 14 applies to `m3_format_check/m4_image_test.py`.
 > Rows whose scenario starts with `M4:` mark cases added or updated relative to the base M3 suite.
 > Naming convention: `test_<2-digit module id>_<2-digit in-module sequence>_<scenario description>`
 > Module count: **13**; case function count: **65**; pytest collected items: **110**
@@ -93,7 +93,7 @@
 |:---:|:---|:---|:---|
 | 08_01 | `test_08_01_stream_include_usage` | Stream + stream_options.include_usage=true + image | HTTP 200 |
 | 08_02 | `test_08_02_multiturn_two_images[non_stream\|stream]` | Turn 1 red image + Turn 2 blue image follow-up | HTTP 200 |
-| 08_03 | — | Removed (formerly `test_08_03_stream_usage_only_in_last_chunk`) | The SSE usage-placement rule now lives solely in `test_chat_completions.py::TestStreamProtocol::test_02_11_image_stream_usage_only_in_last_chunk`; the ID stays retired |
+| 08_03 | — | Removed (formerly `test_08_03_stream_usage_only_in_last_chunk`) | The SSE usage-placement rule now lives solely in `m4_stream_test.py::TestSSEStream::test_02_11_image_stream_usage_only_in_last_chunk`; the ID stays retired |
 
 ## 09 image_param — Image params / Usage arithmetic / Error tolerance
 

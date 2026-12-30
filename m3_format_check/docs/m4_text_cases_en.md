@@ -1,13 +1,12 @@
 # M4 Text Modality Format Validation Case List
 
-> Corresponds to: `api_formatter/test_chat_completions.py`
-> The counts below include module 11, which remains in `m3_format_check/m4_text_test.py`.
+> Corresponds to: `m3_format_check/m4_text_test.py`
 > Rows whose scenario starts with `M4:` mark cases added or tightened relative to the base M3 suite.
 > The strict assertions used by `M4:` rows (`helpers.py`) check every rule on one response and report all violations together:
 > - `assert_chat_completion_strict`: one JSON object with `object=chat.completion` and an integer `created`; a non-empty `choices` list with distinct integer `index` values; the assistant message `content` is a string or null (an omitted `content` key is read as null); a known `finish_reason`; `tool_calls` absent / null or a non-empty list whose items carry `id` / `type=function` / `function{name, arguments: string}` (an integer `index` is allowed, other extra keys are not judged) with distinct ids; consistent usage arithmetic.
 > - The stream counterpart `assert_sse_stream_strict` is described in `m4_stream_cases_en.md`.
 > Naming convention: `test_<module_id>_<intra_module_seq>_<scene>`
-> **20 modules** · **122 test functions** · **193 pytest items**
+> **21 modules** · **126 test functions** · **197 pytest items**
 
 ## Module Overview
 
@@ -20,10 +19,11 @@
 | 05 | sampling | Sampling params (top_p) | 1 |
 | 06 | max_tokens | max_tokens / max_completion_tokens boundaries | 5 |
 | 07 | message_format | Message content/role format & edge cases | 8 |
+| 08 | model_compat | Model name compatibility | 1 |
 | 10 | usage_field | usage field semantics / arithmetic / cache | 13 |
 | 11 | role_root | System message identity | 1 |
 | 12 | text_semantic | Text semantic adherence | 6 |
-| 13 | tool_call_basic | Tool call basics | 16 |
+| 13 | tool_call_basic | Tool call basics | 19 |
 | 14 | tool_call_schema | Tool call advanced schema validation | 14 |
 | 15 | tool_call_combo | Tool call combined with other features | 8 |
 | 16 | tool_call_edge | Tool call boundary / exception handling | 15 |
@@ -100,6 +100,12 @@
 | 07_07 | `test_07_07_history_tool_call_empty_object_arguments` | A tool_call in the conversation history with `arguments: "{}"` (empty JSON object) | HTTP 200 and the model continues the turn (non-empty content or a new tool_call) |
 | 07_12 | `test_07_12_user_content_forms` | M4: user content with several text parts, a string with CJK / emoji / escapes, an empty text part next to a non-empty one | `assert_oai_success` |
 
+## 08 model_compat — Model name compatibility
+
+| Case ID | Function Name | Scene Description | Key Assertions |
+|:---:|:---|:---|:---|
+| 08_01 | `test_08_01_model_name_compat` | Main model + mini model | Main model hard 200; mini xfail if unregistered |
+
 ## 10 usage_field — usage field semantics / arithmetic / cache
 
 | Case ID | Function Name | Scene Description | Key Assertions |
@@ -143,14 +149,17 @@
 | 13_02 | `test_13_02_tool_call_stream` | M4: Stream a Beijing weather request without `tool_choice` | Rebuild `get_weather`, validate the Beijing argument and schema, and require a final `finish_reason=tool_calls`. |
 | 13_03 | `test_13_03_complex_agent_6tools` | Pick get_weather from 6-tool pool | Model selects correct tool |
 | 13_04 | `test_13_04_param_type_coverage` | 6 parameter types | Valid JSON + schema compliant + str_param='hello' |
+| 13_05 | `test_13_05_tool_without_parameters` | function.parameters omitted | Triggers if accepted; xfail if rejected |
 | 13_06 | `test_13_06_tool_without_description` | function.description omitted | Model still triggers get_weather |
 | 13_07 | `test_13_07_stream_multi_tool_call` | M4: Stream weather calls for Beijing and Shanghai | Both cities trigger `get_weather` with valid arguments, distinct locations and unique non-empty call IDs. |
 | 13_09 | `test_13_09_tool_stream_auto` | tool_choice=auto + stream | Stream contains tool_call chunks |
 | 13_10 | `test_13_10_tool_structure` | M4: Non-streaming weather call for Beijing | Check `get_weather`, the Beijing argument and required fields. Require `assert_chat_completion_strict` with `finish_reason=tool_calls`. |
 | 13_11 | `test_13_11_stream_tool_rebuild` | Stream tool_call delta rebuild | Rebuilt contains get_weather + Beijing |
+| 13_13 | `test_13_13_undefined_tool_retry_after_error` | Streaming + adaptive thinking, few-shot priming: prior assistant tool_called `list_skills`, tool result says "unavailable, retry later"; current user system-reminder says cooldown is over, retry; the request declares NO `tools`, `list_skills` is only established by the in-context history | Model should follow the pattern and re-emit tool_call invoking `list_skills` + finish_reason=tool_calls (validates provider does not require a declared tool inventory to emit a tool_call, and does not rewrite/drop the tool name; schema not validated since no tool is declared) |
 | 13_22 | `test_13_22_echo_without_description_required` | M4: echo without description, call requested by the prompt | `finish_reason=tool_calls`; every call is echo with string arguments |
 | 13_23 | `test_13_23_function_name_charset` | M4: Function name using a-z, A-Z, 0-9, `_` and `-` | HTTP 200; any call uses a declared name with JSON-object arguments |
 | 13_24 | `test_13_24_long_description` | M4: Very long description | HTTP 200; the called name is recorded only (the model may call undeclared names with a very long description) |
+| 13_25 | `test_13_25_duplicate_function_names` | M4: Two declarations with the same name | HTTP 200; any call uses a declared name with JSON-object arguments |
 | 13_26 | `test_13_26_128_tools_boundary` | M4: 128 function declarations | HTTP 200 with a text answer, or calls to declared functions only |
 | 13_31 | `test_13_31_tool_call_id_unique_across_requests` | M4: Two independent requests asking for echo in the prompt | Call ids do not repeat across requests; the id format is not checked |
 | 13_32 | `test_13_32_no_arg_function_arguments_braces` | M4: No-parameter get_time, call requested by the prompt | arguments is the JSON string of an empty object `{}`, never an empty string or null |
@@ -247,7 +256,7 @@
 
 ## 27 passthrough_params — user
 
-> Applies to `api_formatter/test_chat_completions.py` only.
+> Applies to `m3_format_check/m4_text_test.py` only.
 
 | Case ID | Function Name | Scene Description | Key Assertions |
 |:---:|:---|:---|:---|
@@ -256,7 +265,7 @@
 
 ## 29 combined_request — common request fields sent together
 
-> Applies only to `api_formatter/test_chat_completions.py`.
+> Applies only to `m3_format_check/m4_text_test.py`.
 
 | Case ID | Function | Scenario | Key Assertions |
 |:---:|:---|:---|:---|
@@ -269,7 +278,7 @@
 
 ## Appendix — Parameterized cases
 
-The 75 functions without parameters each contribute one item. The 47 functions below contribute 118 items, for a total of **193**. The IDs match the suffixes in `pytest --collect-only -q ../api_formatter m4_text_test.py`.
+The 77 functions without parameters each contribute one item. The 49 functions below contribute 120 items, for a total of **197**. The IDs match the suffixes in `pytest --collect-only -q m4_text_test.py`.
 
 | Case IDs | pytest parameter IDs | Items per function |
 |:---|:---|---:|
