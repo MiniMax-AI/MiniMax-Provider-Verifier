@@ -1,7 +1,10 @@
 # M3 格式校验 — 独立运行包
 
-可独立 `pytest` 运行,覆盖 M3 模型(MiniMax-M3 等)的 OAI `/v1/chat/completions` 接口格式校验,
-按 text / image / video 三个模态拆分,**collect 后共 322 个 case**(text 138 / image 99 / video 85)。
+在 `m3_format_check/` 下执行 `pytest ../api_formatter` 运行 M4 Chat Completions 格式校验（459 项，默认模型 `MiniMax-M4`，可用 `M4_MODEL` 覆盖）。用 `-m text`、`-m image` 或 `-m video` 按输入模态筛选，混合输入按视频优先、图片其次、文本最后归类。
+
+新入口只读取 `M4_*` 配置。`M4_BASE_URL` 为不含 `/v1/chat/completions` 的根地址；`M4_API_KEY` 用于 Bearer 鉴权，无鉴权端点设 `M4_AUTH_TYPE=none`。额外路由头通过 `M4_EXTRA_HEADERS` 传入 JSON 对象。可选 `M4_MODEL_MINI`、`M4_MAX_TOKENS`、`M4_RUN_LOG` 和 `M4_LONG_VIDEO_DIR`。下方 `M3_*` 配置只适用于旧入口。
+
+本目录默认收集 431 项：原 M3 系列 423 项，加上 M4 身份 2 项和分包大小 6 项，均使用同一个配置的端点和模型。只跑这 8 项可用 `M3_MODEL=MiniMax-M4 pytest m4_text_test.py m4_stream_test.py`。
 
 ## 目录结构
 
@@ -10,10 +13,10 @@ m3_format_check/
 ├── conftest.py              # pytest fixture / 日志路径注入 (xdist-aware)
 ├── helpers.py               # HTTP 调用 + 全部断言工具 + 内嵌 base64 多媒体 dataURL
 ├── image_tools.py           # 任意尺寸单色 PNG 生成器 + 视频 fixture 路径
-├── m3_text_tests.py         # 文本模态 138 case (基础对话/工具调用/参数压力 等)
-├── m3_image_tests.py        # 图像模态 99 case  (base64/URL/多图/分辨率档位 等)
-├── m3_video_tests.py        # 视频模态 85 case  (base64/URL/MOV/MKV/fps/分辨率 等)
-├── pytest.ini               # python_files=m3_*_tests.py / timeout=1800s
+├── m3_text_tests.py         # 文本模态 (基础对话/工具调用/参数压力 等)
+├── m3_image_tests.py        # 图像模态 (base64/URL/多图/分辨率档位 等)
+├── m3_video_tests.py        # 视频模态 (base64/URL/MOV/MKV/fps/分辨率 等)
+├── pytest.ini               # python_files=m3_*_tests.py m4_*_test.py m4_*_tests.py / timeout=1800s
 ├── requirements.txt         # httpx + pytest + pytest-timeout + pytest-xdist + jsonschema
 ├── logs/                    # 每次运行的 jsonl 日志输出目录(运行时自动生成,已 git 排除)
 ├── docs/                    # case 解释(中/英文双语,与测试套件一一对应)
@@ -67,16 +70,18 @@ pip install -r requirements.txt
 export M3_BASE_URL=...
 export M3_API_KEY=...
 
-# 3a. 跑全部 322 个 case(串行,慢)
+# 3a. 运行本目录默认收集的 431 项，全部使用当前配置的模型
 pytest
 
 # 3b. 跑某个模态(也可拆 3 个 subprocess 并发)
 pytest m3_text_tests.py
 pytest m3_image_tests.py
 pytest m3_video_tests.py
-# M3.1-Flash / M4 套件不在默认收集范围(pytest.ini 只收集 m3_*_tests.py),需显式指定
+# M3.1-Flash 的 text / stream / image / video 套件不在默认收集范围,需显式指定
+# (m3_1_flash_reasoning_effort_tests.py 文件名匹配 m3_*_tests.py,会被默认收集)
 pytest m3_1_flash_text_test.py
-M3_MODEL=MiniMax-M4 pytest m4_text_test.py
+# 只跑 M4 格式校验中的文本场景
+pytest ../api_formatter -m text
 
 # 3c. pytest-xdist 并发(单 modality 内部多 worker)
 pytest m3_text_tests.py -n 8
@@ -89,7 +94,7 @@ pytest m3_image_tests.py::TestImageBase64::test_01_01_base64_image -v
 
 ```bash
 pytest m3_1_flash_text_test.py m3_1_flash_stream_test.py m3_1_flash_image_test.py m3_1_flash_reasoning_effort_tests.py -m "not probabilistic"
-M3_MODEL=MiniMax-M4 pytest m4_text_test.py m4_stream_test.py m4_image_test.py m4_reasoning_effort_tests.py -m "not probabilistic"
+pytest ../api_formatter -m "not probabilistic"
 ```
 
 当前标记:文本 10_04、14_06、14_07、14_08、16_11;图像 03_01、07_04、11_04、`test_12_01_count_at_max_acknowledged`、`test_12_02_count_over_max_acknowledged`;reasoning_effort `test_01_01_valid_effort_thinking`、`test_01_09_effort_with_image_thinking`。

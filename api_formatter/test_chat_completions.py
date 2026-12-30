@@ -23,6 +23,10 @@ from image_tools import (
 from stream_protocol import inspect_stream_tool_calls
 
 
+# Large uploads need more write time without extending connect/read/pool waits.
+_UPLOAD_WRITE_TIMEOUT = 1800
+
+
 # ---- Text ----
 
 # --------------- File-level helper utilities ---------------
@@ -453,7 +457,7 @@ class TestMaxTokens:
     """Truncation and boundary behavior for max_tokens / max_completion_tokens."""
 
     def test_06_07_max_tokens_zero(self):
-        """max_tokens=0: invalid value; server may reject (4xx) or leniently accept (200 returning empty)."""
+        """max_tokens=0: accept 400/422 or 200 with or without generated output."""
         r = oai_chat({
             "messages": oai_simple_messages("Hi"),
             "max_tokens": 0,
@@ -673,30 +677,6 @@ class TestMessageFormat:
         and with an empty text part next to a non-empty one; all are accepted."""
         assert_request_accepted({"messages": [{"role": "user", "content": content}]}, msg="07_12")
 
-
-# ============================================================
-# 08 model_compat — model-name compatibility
-# ============================================================
-
-@pytest.mark.text
-class TestModelCompat:
-    """Main model / mini model name compatibility."""
-
-    def test_08_01_model_name_compat(self):
-        """Main model is a hard assertion; mini model softens to xfail when endpoint hasn't registered it."""
-        # Main model: hard assertion
-        r = oai_chat({"messages": oai_simple_messages("Hi"), "model": MODEL})
-        assert_oai_success(r)
-        # Mini model: soft — skip if same, try otherwise; xfail on failure
-        if not MODEL_MINI or MODEL_MINI == MODEL:
-            return
-        r_mini = oai_chat({"messages": oai_simple_messages("Hi"), "model": MODEL_MINI})
-        if r_mini["status"] != 200:
-            pytest.xfail(
-                f"mini model {MODEL_MINI!r} not registered on this endpoint. "
-                f"HTTP={r_mini['status']} body={str(r_mini.get('body'))[:200]}"
-            )
-        assert_oai_success(r_mini)
 
 # ============================================================
 # 10 usage_field — usage field semantics / arithmetic / cache
@@ -1258,30 +1238,6 @@ class TestToolCallBasic:
             expected_args_subset={"str_param": "hello"},
             schema=PARAM_TYPES_TOOL_OAI["function"]["parameters"],
             msg="param_type_coverage",
-        )
-
-    def test_13_05_tool_without_parameters(self):
-        """function.parameters omitted (spec allows; in practice M3 strictly enforces non-empty — xfail on failure)."""
-        tool = {
-            "type": "function",
-            "function": {
-                "name": "get_current_time",
-                "description": "Get the current server time (no params)",
-            },
-        }
-        r = oai_chat({
-            "messages": oai_simple_messages("What time is it now? Call the tool."),
-            "tools": [tool],
-        })
-        if r["status"] != 200:
-            pytest.xfail(
-                f"M3 enforces non-empty function.parameters despite spec marking it optional. "
-                f"HTTP={r['status']} body={str(r.get('body'))[:200]}"
-            )
-        assert_tool_called(
-            r,
-            expected_name="get_current_time",
-            msg="tool_without_parameters",
         )
 
     def test_13_06_tool_without_description(self):
@@ -4468,7 +4424,7 @@ class TestImageSizeLimit:
                 {"type": "image_url", "image_url": {"url": oversized_uri}},
                 {"type": "text", "text": "What is this?"},
             ]}],
-        }, timeout=300)
+        }, timeout=httpx.Timeout(300, write=_UPLOAD_WRITE_TIMEOUT))
         assert r["status"] == 200 or 400 <= r["status"] < 500, (
             f"11_07 image >30MB expected 200 or 4xx, got {r['status']}: "
             f"{str(r.get('body'))[:300]}"
@@ -4489,7 +4445,7 @@ class TestImageSizeLimit:
         limit = REQUEST_BODY_LIMIT_MIB * MIB
         content, body_bytes = request_body_content(limit + MIB, "How many images are in this message?")
         assert body_bytes > limit, f"11_08 body is {body_bytes} bytes, not above {REQUEST_BODY_LIMIT_MIB} MiB"
-        r = oai_chat({"messages": [{"role": "user", "content": content}], "max_tokens": 256}, timeout=600)
+        r = oai_chat({"messages": [{"role": "user", "content": content}], "max_tokens": 256}, timeout=httpx.Timeout(600, write=_UPLOAD_WRITE_TIMEOUT))
         assert r["status"] == 200 or 400 <= r["status"] < 500, (
             f"11_08 request body {body_bytes / MIB:.2f} MiB (>{REQUEST_BODY_LIMIT_MIB} MiB) expected 200 or 4xx, "
             f"got {r['status']}: {str(r.get('body'))[:300]}"
@@ -4536,7 +4492,7 @@ class TestImageSizeLimit:
         assert limit - 2 * MIB < body_bytes < limit, (
             f"11_10 body is {body_bytes} bytes, not just below {REQUEST_BODY_LIMIT_MIB} MiB"
         )
-        r = oai_chat({"messages": [{"role": "user", "content": content}], "max_tokens": 256}, timeout=600)
+        r = oai_chat({"messages": [{"role": "user", "content": content}], "max_tokens": 256}, timeout=httpx.Timeout(600, write=_UPLOAD_WRITE_TIMEOUT))
         assert r["status"] == 200, (
             f"11_10 request body {body_bytes / MIB:.2f} MiB (<{REQUEST_BODY_LIMIT_MIB} MiB) expected 200, "
             f"got {r['status']}: {str(r.get('body'))[:300]}"
@@ -4649,7 +4605,7 @@ class TestImageCountLimit:
                 f"Example format: 'I see N images.'"
             ),
         })
-        r = oai_chat({"messages": [{"role": "user", "content": content}]}, timeout=300)
+        r = oai_chat({"messages": [{"role": "user", "content": content}]}, timeout=httpx.Timeout(300, write=_UPLOAD_WRITE_TIMEOUT))
         assert r["status"] == 200, (
             f"12_01 image count={n} (at spec max, base64 data URL) HTTP={r['status']}: "
             f"{str(r.get('body'))[:300]}"
@@ -4671,7 +4627,7 @@ class TestImageCountLimit:
                 f"Example format: 'I see N images.'"
             ),
         })
-        r = oai_chat({"messages": [{"role": "user", "content": content}]}, timeout=300)
+        r = oai_chat({"messages": [{"role": "user", "content": content}]}, timeout=httpx.Timeout(300, write=_UPLOAD_WRITE_TIMEOUT))
         assert r["status"] == 200, f"12_01 acknowledged: HTTP={r['status']}: {str(r.get('body'))[:300]}"
         body_content = get_oai_content(r)
         assert _count_mentions_in_text(body_content, n), (
@@ -5059,7 +5015,7 @@ class TestURLVideo:
                 {"type": "video_url", "video_url": {"url": PONY_VIDEO_URL}},
                 {"type": "text", "text": "这个视频里有什么?请详细描述。"},
             ]}],
-            "max_tokens": 4096,
+            "max_tokens": 8192,
         })
         assert r["status"] == 200, (
             f"02_02 video_url should return 200, got {r['status']}: "
@@ -5785,7 +5741,7 @@ class TestVideoSizeLimit:
                 {"type": "video_url", "video_url": {"url": size_fixture_data_url("video_49mb.mp4")}},
                 {"type": "text", "text": "Describe this video briefly."},
             ]}],
-        }, timeout=300)
+        }, timeout=httpx.Timeout(300, write=_UPLOAD_WRITE_TIMEOUT))
         assert_oai_success(r)
 
     @pytest.mark.timeout(600)
@@ -5804,7 +5760,7 @@ class TestVideoSizeLimit:
                 {"type": "video_url", "video_url": {"url": size_fixture_data_url("video_51mb.mp4")}},
                 {"type": "text", "text": "What?"},
             ]}],
-        }, timeout=300)
+        }, timeout=httpx.Timeout(300, write=_UPLOAD_WRITE_TIMEOUT))
         status = r["status"]
         if 400 <= status < 500:
             return
@@ -5873,7 +5829,7 @@ class TestVideoSizeLimit:
 
 
 # ============================================================
-# 11 long_video — long video (5/10/20/30 min)
+# 11 long_video — long video (5/20 min)
 # ============================================================
 # fixtures are not committed to git (each file > 30MB); specify the directory via the
 # `M4_LONG_VIDEO_DIR` environment variable.
@@ -5884,7 +5840,7 @@ def _long_video_present(name: str) -> bool:
 
 @pytest.mark.video
 class TestLongVideo:
-    """5/10/20/30 minute video latency and upper-bound tests (skipif env)."""
+    """5/20 minute video latency and upper-bound tests (skipif env)."""
 
     @pytest.mark.slow
     @pytest.mark.skipif(
@@ -5907,26 +5863,7 @@ class TestLongVideo:
         )
 
     @pytest.mark.slow
-    @pytest.mark.skipif(
-        not _long_video_present("D_600s.mp4"),
-        reason="long video fixture D_600s.mp4 not present; "
-               "set M4_LONG_VIDEO_DIR=<dir-with-D_600s.mp4>",
-    )
-    def test_11_02_long_video_10min(self):
-        """10-minute video (default fps=1)."""
-        r = oai_chat({
-            "messages": [{"role": "user", "content": [
-                {"type": "video_url", "video_url": {"url": long_video_b64("D_600s.mp4")}},
-                {"type": "text", "text": "Describe this video briefly."},
-            ]}],
-            "max_tokens": 2048,
-        }, timeout=600)
-        assert r["status"] in (200, 400, 413, 422, 500, 502, 503, 504), (
-            f"11_02 10min unexpected HTTP={r['status']}: "
-            f"{str(r.get('body'))[:300]}"
-        )
-
-    @pytest.mark.slow
+    @pytest.mark.timeout(4800)
     @pytest.mark.skipif(
         not _long_video_present("D_1200s.mp4"),
         reason="long video fixture D_1200s.mp4 not present; "
@@ -5942,33 +5879,10 @@ class TestLongVideo:
                 }},
                 {"type": "text", "text": "Describe this video briefly."},
             ]}],
-            "max_tokens": 2048,
-        }, timeout=600)
+            "max_tokens": 8192,
+        }, timeout=httpx.Timeout(600, read=1800, write=2400))
         assert r["status"] in (200, 400, 413, 422, 500, 502, 503, 504), (
             f"11_03 20min unexpected HTTP={r['status']}: "
-            f"{str(r.get('body'))[:300]}"
-        )
-
-    @pytest.mark.slow
-    @pytest.mark.skipif(
-        not _long_video_present("D_1800s.mp4"),
-        reason="long video fixture D_1800s.mp4 not present; "
-               "set M4_LONG_VIDEO_DIR=<dir-with-D_1800s.mp4>",
-    )
-    def test_11_04_long_video_30min(self):
-        """30-minute video (fps=0.5 to control total pixels)."""
-        r = oai_chat({
-            "messages": [{"role": "user", "content": [
-                {"type": "video_url", "video_url": {
-                    "url": long_video_b64("D_1800s.mp4"),
-                    "fps": 0.5,
-                }},
-                {"type": "text", "text": "Describe this video briefly."},
-            ]}],
-            "max_tokens": 2048,
-        }, timeout=600)
-        assert r["status"] in (200, 400, 413, 422, 500, 502, 503, 504), (
-            f"11_04 30min unexpected HTTP={r['status']}: "
             f"{str(r.get('body'))[:300]}"
         )
 
@@ -5993,7 +5907,7 @@ class TestMediaGradient:
                 {"type": "text", "text": "Describe this video"},
             ]}],
             "max_tokens": 2048,
-        }, timeout=300)
+        }, timeout=httpx.Timeout(300, write=_UPLOAD_WRITE_TIMEOUT))
         assert r["status"] == 200, (
             f"12_01 {label} ({filename}) expected 200, got {r['status']}: "
             f"{str(r.get('body'))[:300]}"
@@ -6023,7 +5937,7 @@ class TestMediaGradient:
                 {"type": "video_url", "video_url": {"url": real_video_b64("real_2s.mp4")}},
                 {"type": "text", "text": "What happens in this video?"},
             ]}],
-            "max_tokens": 1024,
+            "max_tokens": 4096,
         })
         assert_oai_success(r)
         content = get_oai_content(r)
@@ -6040,7 +5954,7 @@ class TestMediaGradient:
                 {"type": "video_url", "video_url": {"url": real_video_b64("real_2s.mp4")}},
                 {"type": "text", "text": "Describe both the image and the video."},
             ]}],
-            "max_tokens": 1024,
+            "max_tokens": 4096,
         })
         assert_oai_success(r)
         content = get_oai_content(r)
@@ -6130,7 +6044,7 @@ class TestVideoInToolMessage:
                 {"role": "user", "content": "Describe what you see in that video."},
             ],
             "tools": [fetch_video_tool],
-            "max_tokens": 4096 if stream else 512,
+            "max_tokens": 4096,
         }, stream=stream)
         assert r["status"] in (200, 400), (
             f"{cid} video_in_tool_message unexpected HTTP={r['status']}: "

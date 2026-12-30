@@ -6,14 +6,19 @@ import pytest
 
 
 @pytest.fixture
-def suite(monkeypatch):
+def suite(monkeypatch, pytestconfig):
     """Import the provider suite without requiring endpoint credentials."""
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "m3_format_check"))
+    # The offline test runner does not load api_formatter/pytest.ini.
+    for marker in ("text", "image", "video", "slow", "probabilistic"):
+        pytestconfig.addinivalue_line("markers", marker)
+    root = Path(__file__).resolve().parents[1]
+    monkeypatch.syspath_prepend(str(root))
+    monkeypatch.syspath_prepend(str(root / "m3_format_check"))
     monkeypatch.setenv("M3_BASE_URL", "https://example.invalid")
     monkeypatch.setenv("M3_AUTH_TYPE", "none")
-    import m4_text_test
+    from api_formatter import test_chat_completions
 
-    return m4_text_test
+    return test_chat_completions
 
 
 def completion(prompt_tokens=12):

@@ -1,8 +1,10 @@
 # M3 Format Validation — Standalone Test Package
 
-A self-contained `pytest` package that validates the OAI `/v1/chat/completions`
-contract for M3-family models (MiniMax-M3, etc.), split across text / image /
-video modalities. **322 cases collected** (text 138 / image 99 / video 85).
+From `m3_format_check/`, run `pytest ../api_formatter` for M4 Chat Completions (459 items, default model `MiniMax-M4`). Select one input modality with `-m text`, `-m image` or `-m video`. Video takes precedence over image, then text. Override the model with `M4_MODEL`.
+
+The new entry point uses only `M4_*` settings. Set `M4_BASE_URL` without `/v1/chat/completions` and `M4_API_KEY` for Bearer authentication (or `M4_AUTH_TYPE=none` for unauthenticated endpoints). Pass routing headers as a JSON object in `M4_EXTRA_HEADERS`. Optional: `M4_MODEL_MINI`, `M4_MAX_TOKENS`, `M4_RUN_LOG`, `M4_LONG_VIDEO_DIR`. The `M3_*` settings below are for the legacy entry point.
+
+This directory collects 431 items: 423 existing M3-family items plus 2 M4 identity and 6 M4 packet-size checks. All use the same configured endpoint and model. Run `M3_MODEL=MiniMax-M4 pytest m4_text_test.py m4_stream_test.py` for just those 8 M4 checks.
 
 ## Directory layout
 
@@ -11,10 +13,10 @@ m3_format_check/
 ├── conftest.py              # pytest fixtures + xdist-aware log path injection
 ├── helpers.py               # HTTP client + all assertion helpers + embedded base64 media data URLs
 ├── image_tools.py           # Arbitrary-size solid-color PNG generators + video fixture paths
-├── m3_text_tests.py         # Text modality, 138 cases (basic chat, tool calls, param stress, ...)
-├── m3_image_tests.py        # Image modality, 99 cases (base64, URL, multi-image, resolution tiers, ...)
-├── m3_video_tests.py        # Video modality, 85 cases (base64, URL, MOV/MKV, fps, resolution, ...)
-├── pytest.ini               # python_files=m3_*_tests.py / timeout=1800s
+├── m3_text_tests.py         # Text modality (basic chat, tool calls, param stress, ...)
+├── m3_image_tests.py        # Image modality (base64, URL, multi-image, resolution tiers, ...)
+├── m3_video_tests.py        # Video modality (base64, URL, MOV/MKV, fps, resolution, ...)
+├── pytest.ini               # python_files=m3_*_tests.py m4_*_test.py m4_*_tests.py / timeout=1800s
 ├── requirements.txt         # httpx + pytest + pytest-timeout + pytest-xdist + jsonschema
 ├── logs/                    # Per-run jsonl output (auto-created, git-ignored)
 ├── docs/                    # Per-case explanations (bilingual zh/en, matching the test suites)
@@ -68,16 +70,18 @@ pip install -r requirements.txt
 export M3_BASE_URL=...
 export M3_API_KEY=...
 
-# 3a. Run all 322 cases (serial, slow)
+# 3a. Run the 431 items in this directory against the configured model
 pytest
 
 # 3b. Run a single modality (or fan out as 3 parallel subprocesses)
 pytest m3_text_tests.py
 pytest m3_image_tests.py
 pytest m3_video_tests.py
-# The M3.1-Flash / M4 suites are not collected by default (pytest.ini only collects m3_*_tests.py), so name them explicitly
+# The M3.1-Flash text / stream / image / video suites are not collected by default, so name them explicitly
+# (m3_1_flash_reasoning_effort_tests.py matches m3_*_tests.py and is collected by default)
 pytest m3_1_flash_text_test.py
-M3_MODEL=MiniMax-M4 pytest m4_text_test.py
+# M4 only: run the formatter from this directory
+pytest ../api_formatter -m text
 
 # 3c. Parallelize within a modality via pytest-xdist
 pytest m3_text_tests.py -n 8
@@ -90,7 +94,7 @@ pytest m3_image_tests.py::TestImageBase64::test_01_01_base64_image -v
 
 ```bash
 pytest m3_1_flash_text_test.py m3_1_flash_stream_test.py m3_1_flash_image_test.py m3_1_flash_reasoning_effort_tests.py -m "not probabilistic"
-M3_MODEL=MiniMax-M4 pytest m4_text_test.py m4_stream_test.py m4_image_test.py m4_reasoning_effort_tests.py -m "not probabilistic"
+pytest ../api_formatter -m "not probabilistic"
 ```
 
 Currently marked: text 10_04, 14_06, 14_07, 14_08, 16_11; image 03_01, 07_04, 11_04, `test_12_01_count_at_max_acknowledged`, `test_12_02_count_over_max_acknowledged`; reasoning_effort `test_01_01_valid_effort_thinking`, `test_01_09_effort_with_image_thinking`.

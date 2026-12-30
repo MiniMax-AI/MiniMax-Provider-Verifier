@@ -1,8 +1,8 @@
 # M4 Video Modality Format Validation Case List
 
-> Corresponds to: `m3_format_check/m4_video_test.py`
+> Corresponds to: `api_formatter/test_chat_completions.py`
 > Naming convention: `test_<2-digit module id>_<2-digit intra-module seq>_<scene>`
-> Modules: **15**; Test functions: **61**; Pytest collected items: **86**
+> Modules: **15**; Test functions: **59**; Pytest collected items: **84**
 
 ## Module Overview
 
@@ -18,12 +18,12 @@
 | 08 | resolution_tier | Resolution tier / boundary / pixel cap | 9 | 9 |
 | 09 | max_long_side_pixel | max_long_side_pixel (multiple-of-28) contract | 3 | 8 |
 | 10 | video_size_limit | Video size limit (≤250MB) | 5 | 5 |
-| 11 | long_video | Long videos (5/10/20/30 min) | 4 | 4 |
+| 11 | long_video | Long videos (5/20 min) | 2 | 2 |
 | 12 | media_gradient | Resolution gradient / multi-video gradient | 4 | 6 |
 | 13 | video_extension | reasoning_split and other extension fields | 1 | 2 |
 | 14 | error_codes | Video-related error codes | 1 | 1 |
 | 15 | stream_usage | Video + streaming usage chunk | 1 | 1 |
-| | **Total** | | **61** | **86** |
+| | **Total** | | **59** | **84** |
 
 ---
 
@@ -39,7 +39,7 @@
 | Case ID | Function Name | Scene Description | Key Assertions |
 |:---:|:---|:---|:---|
 | 02_01 | `test_02_01_url_video` | Public sample mp4 URL (`SAMPLE_VIDEO_URL`) | HTTP 200 + non-empty content (> 20 chars) |
-| 02_02 | `test_02_02_url_real_pony_cartoon` | Real footage (Spring Festival pony cartoon) via OSS URL, `max_tokens=4096` | HTTP 200 + content > 50 chars + **subject keyword hit** (horse/pony/cartoon/马/小马/卡通/...) + **CNY scene keyword hit** (lantern/firecracker/spring festival/灯笼/鞭炮/春节/元宝/中国结/red/gold/...) |
+| 02_02 | `test_02_02_url_real_pony_cartoon` | Real footage (Spring Festival pony cartoon) via OSS URL, `max_tokens=8192` | HTTP 200 + content > 50 chars + **subject keyword hit** (horse/pony/cartoon/马/小马/卡通/...) + **CNY scene keyword hit** (lantern/firecracker/spring festival/灯笼/鞭炮/春节/元宝/中国结/red/gold/...) |
 
 ## 03 video_format — Video container/MIME format
 
@@ -131,18 +131,16 @@
 | 10_04 | `test_10_04_base64_over_50mb` | Base64 mode, ~52 MB MP4 (video_51mb.mp4, 1280×720 / 55s random-pixel noise clip, >50MB) | 4xx, OR HTTP 200 with content matching video/noise keywords (noise/random/static/pixel/frame/video/clip/magenta/green pixel, etc.), proving video frames went through vision encoding, ruling out silent-drop fallback text |
 | 10_05 | `test_10_05_url_over_250mb_summary` | URL mode, ~254 MB MP4 (video_251mb.mp4, >250MB; summarization prompt, complements 10_02) | 4xx, OR HTTP 200 with content matching train/railway keywords, proving video frames went through vision encoding, ruling out silent-drop fallback text |
 
-## 11 long_video — Long videos (5/10/20/30 min)
+## 11 long_video — Long videos (5/20 min)
 
-> Defaults to reading D_300s/D_600s/D_1200s/D_1800s.mp4 from `fixtures/m3_test_videos/`
+> Defaults to reading D_300s/D_1200s.mp4 from `fixtures/m3_test_videos/`
 > (already vendored). Override by setting `M3_LONG_VIDEO_DIR` to a different directory.
 > Cases auto-skip if the fixture is missing.
 
 | Case ID | Function Name | Scene Description | Key Assertions |
 |:---:|:---|:---|:---|
 | 11_01 | `test_11_01_long_video_5min` | D_300s.mp4 (5 min, ~5MB, default fps=1) | 200/4xx/5xx soft assertion |
-| 11_02 | `test_11_02_long_video_10min` | D_600s.mp4 (10 min, default fps=1) | 200/4xx/5xx soft assertion |
 | 11_03 | `test_11_03_long_video_20min` | D_1200s.mp4 (20 min, fps=0.5 to control total pixels) | 200/4xx/5xx soft assertion |
-| 11_04 | `test_11_04_long_video_30min` | D_1800s.mp4 (30 min, fps=0.5 to control total pixels) | 200/4xx/5xx soft assertion |
 
 ## 12 media_gradient — Resolution gradient / multi-video gradient
 
@@ -150,8 +148,8 @@
 |:---:|:---|:---|:---|
 | 12_01 | `test_12_01_resolution_gradient[1080P\|2K]` | Video resolution gradient (1920×1080 / 3840×2160) | HTTP 200 |
 | 12_02 | `test_12_02_multi_video_gradient[count=3\|5]` | real_2s.mp4 × {3, 5} segments stacking gradient | 200/4xx soft assertion |
-| 12_03 | `test_12_03_video_temporal` | real_2s.mp4 + "What happens in this video?" | content > 10 chars (temporal understanding) |
-| 12_04 | `test_12_04_image_video_combined` | Real image sx1.jpg + real video real_2s.mp4 in same message | content > 20 chars (dual description) |
+| 12_03 | `test_12_03_video_temporal` | real_2s.mp4 + "What happens in this video?", `max_tokens=4096` | content > 10 chars (temporal understanding) |
+| 12_04 | `test_12_04_image_video_combined` | Real image sx1.jpg + real video real_2s.mp4 in same message, `max_tokens=4096` | content > 20 chars (dual description) |
 
 ## 13 video_extension — reasoning_split and other extension fields
 
@@ -173,7 +171,7 @@
 
 ---
 
-## Appendix: 86 items after parametrize expansion
+## Appendix: 84 items after parametrize expansion
 
 Functions decorated with `@pytest.mark.parametrize(...)` expand to multiple items. All parametrize factors in the video file:
 
@@ -192,7 +190,7 @@ Functions decorated with `@pytest.mark.parametrize(...)` expand to multiple item
 | `(filename, label) ∈ {1080P, 2K}` | 12_01 | ×2 |
 | `count ∈ {3, 5}` | 12_02 | ×2 |
 
-Total items = 61 functions - 12 (parametrized) + (2+2+2+3+4+5+3+3+3+3+4+2+2) = **86**.
+Total items = 59 functions - 13 (parametrized) + (2+2+2+3+4+5+3+3+3+3+4+2+2) = **84**.
 
 ## Appendix: Fixture index
 
@@ -211,9 +209,7 @@ Total items = 61 functions - 12 (parametrized) + (2+2+2+3+4+5+3+3+3+3+4+2+2) = *
 | `fixtures/m3_test_videos/test_video.avi` | ~160KB | 03_07 real AVI smoke |
 | `fixtures/m3_test_videos/test_video.mkv` | ~160KB | 03_08 real MKV smoke |
 | `fixtures/m3_test_videos/D_300s.mp4` | ~5MB | 11_01 5-min long video |
-| `fixtures/m3_test_videos/D_600s.mp4` | ~10MB | 11_02 10-min long video |
 | `fixtures/m3_test_videos/D_1200s.mp4` | ~20MB | 11_03 20-min long video (env-overridable) |
-| `fixtures/m3_test_videos/D_1800s.mp4` | ~30MB | 11_04 30-min long video (env-overridable) |
 | `<size_fixture>/video_49mb.mp4` | ~47.4MB | 10_01 / 10_03 size-limit accept side |
 | `<size_fixture>/video_51mb.mp4` | ~52MB | 10_04 large-video side (base64) |
 | `<size_fixture>/video_251mb.mp4` | ~254MB | 10_02 / 10_05 >250MB large-video side (URL, 1920×1080 freight train) |

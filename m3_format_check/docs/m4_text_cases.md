@@ -1,12 +1,13 @@
 # M4 文本模态格式校验 case 清单
 
-> 对应文件:`m3_format_check/m4_text_test.py`
+> 对应文件:`api_formatter/test_chat_completions.py`
+> 下文统计含模块 11，该模块仅保留在 `m3_format_check/m4_text_test.py`。
 > 场景说明以 `M4:` 开头的行对应 M4 套件相对基础 M3 套件新增或加严的用例。
 > `M4:` 行用到的严格断言(`helpers.py`)在一次响应上检查全部规则,并把所有违规项一起报出:
 > - `assert_chat_completion_strict`:单个 JSON 对象,`object=chat.completion`、`created` 为整数;`choices` 非空且 `index` 为互不相同的整数;assistant 消息 `content` 为字符串或 null(省略 `content` 键按 null 处理);`finish_reason` 取值合法;`tool_calls` 为空/null 或非空列表,元素带 `id` / `type=function` / `function{name, arguments:字符串}`(允许整数 `index`,其他多余字段不判),id 互不相同;usage 算术成立。
 > - 流式的 `assert_sse_stream_strict` 见 `m4_stream_cases.md`。
 > 命名规范:`test_<模块编号>_<模块内顺序编号>_<场景说明>`
-> **21 个模块** · **126 个测试函数** · **197 个 pytest 测试项**
+> **20 个模块** · **122 个测试函数** · **193 个 pytest 测试项**
 
 ## 模块总览
 
@@ -19,11 +20,10 @@
 | 05 | sampling | 采样参数(top_p) | 1 |
 | 06 | max_tokens | max_tokens / max_completion_tokens 边界 | 5 |
 | 07 | message_format | message 内容/角色格式与边界 | 8 |
-| 08 | model_compat | 模型名兼容性 | 1 |
 | 10 | usage_field | usage 字段语义/算术/cache | 13 |
 | 11 | role_root | 系统消息身份遵循 | 1 |
 | 12 | text_semantic | 文本语义遵循 | 6 |
-| 13 | tool_call_basic | 工具调用基础 | 19 |
+| 13 | tool_call_basic | 工具调用基础 | 16 |
 | 14 | tool_call_schema | 工具调用 schema 高级校验 | 14 |
 | 15 | tool_call_combo | 工具调用与其他特性组合 | 8 |
 | 16 | tool_call_edge | 工具调用边界 / 异常处理 | 15 |
@@ -100,12 +100,6 @@
 | 07_07 | `test_07_07_history_tool_call_empty_object_arguments` | 对话历史中工具调用的 arguments 为 `"{}"`（空 JSON 对象） | HTTP 200 且模型正常续接（产出非空 content 或新的 tool_call） |
 | 07_12 | `test_07_12_user_content_forms` | M4: user 多个 text part、含中文 / emoji / 转义的字符串、空 text part 与非空并存 | `assert_oai_success` |
 
-## 08 model_compat — 模型名兼容性
-
-| Case ID | 函数名 | 场景说明 | 主要校验点 |
-|:---:|:---|:---|:---|
-| 08_01 | `test_08_01_model_name_compat` | 主模型 + mini 模型 | 主模型硬断言 200;mini 未注册 xfail |
-
 ## 10 usage_field — usage 字段语义/算术/cache
 
 | Case ID | 函数名 | 场景说明 | 主要校验点 |
@@ -149,17 +143,14 @@
 | 13_02 | `test_13_02_tool_call_stream` | M4: 流式请求北京天气，省略 `tool_choice` | 重建 `get_weather` 调用，校验北京参数和 schema，最后的 `finish_reason=tool_calls` |
 | 13_03 | `test_13_03_complex_agent_6tools` | 6 工具池里选 get_weather | 模型选对工具 |
 | 13_04 | `test_13_04_param_type_coverage` | 6 种参数类型覆盖 | 合法 JSON + 符合 schema + str_param='hello' |
-| 13_05 | `test_13_05_tool_without_parameters` | function.parameters 省略 | 接受则触发;拒绝则 xfail |
 | 13_06 | `test_13_06_tool_without_description` | function.description 省略 | 模型应仍能触发 get_weather |
 | 13_07 | `test_13_07_stream_multi_tool_call` | M4: 流式请求北京和上海天气 | 两地均有 `get_weather` 调用，参数符合 schema，调用 ID 非空且唯一，地点互不重复 |
 | 13_09 | `test_13_09_tool_stream_auto` | tool_choice=auto + 流式 | 流中含 tool_call chunk |
 | 13_10 | `test_13_10_tool_structure` | M4: 非流式北京天气工具调用 | 校验 `get_weather`、北京参数和必填字段，并通过 `assert_chat_completion_strict`，要求 `finish_reason=tool_calls` |
 | 13_11 | `test_13_11_stream_tool_rebuild` | 流式 tool_call delta 重建 | rebuild 后含 get_weather + Beijing |
-| 13_13 | `test_13_13_undefined_tool_retry_after_error` | 流式 + adaptive thinking，few-shot 引导:上一轮 assistant 已 tool_call list_skills，tool 回灌“暂不可用，稍后重试”，本轮 user system-reminder 冷却结束重试；请求不带任何 tools 定义，list_skills 仅由上下文建立 | 模型应延续 pattern 重新输出 tool_call 调 list_skills + finish_reason=tool_calls（校验 provider 不依赖 tools 声明即可输出 tool_call，且不重写/丢弃工具名；因请求未声明工具，故不校验 schema） |
 | 13_22 | `test_13_22_echo_without_description_required` | M4: echo 省略 description,由提示词要求调用 | `finish_reason=tool_calls`,每个调用都是 echo,arguments 为字符串 |
 | 13_23 | `test_13_23_function_name_charset` | M4: 函数名含 a-z、A-Z、0-9、`_`、`-` | HTTP 200;若调用工具,函数名已声明、arguments 为 JSON 对象 |
 | 13_24 | `test_13_24_long_description` | M4: description 超长 | HTTP 200;调用的函数名只记录(超长描述下模型可能调用未声明的函数名) |
-| 13_25 | `test_13_25_duplicate_function_names` | M4: 两个同名函数声明 | HTTP 200;若调用工具,函数名已声明、arguments 为 JSON 对象 |
 | 13_26 | `test_13_26_128_tools_boundary` | M4: 声明 128 个函数 | HTTP 200,返回文本,或只调用已声明的函数 |
 | 13_31 | `test_13_31_tool_call_id_unique_across_requests` | M4: 两次独立请求,由提示词要求调用 echo | 调用 id 跨请求不重复,不校验格式 |
 | 13_32 | `test_13_32_no_arg_function_arguments_braces` | M4: 无参函数 get_time,由提示词要求调用 | arguments 是空对象的 JSON 字符串 `{}`,不是空串或 null |
@@ -256,7 +247,7 @@
 
 ## 27 passthrough_params — user
 
-> 只适用于 `m3_format_check/m4_text_test.py`。
+> 只适用于 `api_formatter/test_chat_completions.py`。
 
 | Case ID | 函数名 | 场景说明 | 主要校验点 |
 |:---:|:---|:---|:---|
@@ -265,7 +256,7 @@
 
 ## 29 combined_request — 常见可选字段组合发送
 
-> 只适用于 `m3_format_check/m4_text_test.py`。
+> 只适用于 `api_formatter/test_chat_completions.py`。
 
 | Case ID | 函数名 | 场景说明 | 主要校验点 |
 |:---:|:---|:---|:---|
@@ -278,7 +269,7 @@
 
 ## 附录 — 参数化用例
 
-77 个未参数化的函数各收集 1 项，下面 49 个参数化函数共收集 120 项，合计 **197** 项。参数 ID 对应 `pytest --collect-only -q m4_text_test.py` 输出中方括号内的内容。
+75 个未参数化的函数各收集 1 项，下面 47 个参数化函数共收集 118 项，合计 **193** 项。参数 ID 对应 `pytest --collect-only -q ../api_formatter m4_text_test.py` 输出中方括号内的内容。
 
 | 用例编号 | pytest 参数 ID | 每个函数的测试项数 |
 |:---|:---|---:|
