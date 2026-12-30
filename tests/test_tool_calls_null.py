@@ -11,8 +11,10 @@ dropped from the confusion matrix and from ToolCalls-Schema-Accuracy instead of
 being scored as a tool-call finish with an invalid (empty) call list.
 """
 import asyncio
+import json
 import sys
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -134,3 +136,24 @@ def test_validator_handles_null_message():
         "tool_calls_valid": False,
         "tool_calls_count": 0,
     }
+
+
+def test_runner_scores_null_message_on_first_run_and_cache_hit(tmp_path):
+    sample = tmp_path / "sample.jsonl"
+    sample.write_text(json.dumps(RAW_REQUEST) + "\n", encoding="utf-8")
+    response = {"choices": [{"finish_reason": "tool_calls", "message": None}]}
+    runner = _runner()
+    runner.output_file = str(tmp_path / "results.jsonl")
+    runner.summary_file = str(tmp_path / "summary.json")
+    runner.incremental = True
+    runner.send_request = AsyncMock(return_value=("success", response))
+
+    for _ in range(2):
+        asyncio.run(runner.validate_file(str(sample)))
+        assert len(runner.results) == 1
+        result = runner.results[0]
+        assert result["finish_reason"] == "tool_calls"
+        assert result["response"]["choices"][0]["message"] is None
+        _assert_scored_as_invalid_tool_call(result, runner.summary)
+
+    runner.send_request.assert_awaited_once()
