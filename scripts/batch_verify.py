@@ -8,7 +8,8 @@ from pathlib import Path
 
 import megfile
 from loguru import logger
-from verify import ValidatorRunner
+from validator import JudgeRuntimeConfig
+from verify import ValidatorRunner, dataset_requires_llm_judge
 
 
 # Models that need a large output budget. See full rationale below — pass@10 on
@@ -16,15 +17,15 @@ from verify import ValidatorRunner
 # failures and dragged ToolCalls-Match-Rate down by ~4.4pp. Re-running with
 # max_tokens=40960 lifted all metrics to passing. Only M3 is known to exhibit
 # this footgun today; add other models here as new evidence arrives.
-M3_MODEL_REGEX = re.compile(r"(?<![A-Za-z0-9])m3(?![A-Za-z0-9])", re.IGNORECASE)
-M3_DEFAULT_MAX_TOKENS = 40960
+M3_MODEL_REGEX = re.compile(r"(?<![A-Za-z0-9])m(?:3|4)(?![A-Za-z0-9])", re.IGNORECASE)
+M3_DEFAULT_MAX_TOKENS = 65536
 
 
 def _maybe_force_m3_max_tokens(model: str, extra_body: dict) -> dict:
-    """If `model` looks like an M3 deployment and the caller didn't already set a
+    """If `model` looks like an M3 / M4 deployment and the caller didn't already set a
     large-enough max_tokens, force it to M3_DEFAULT_MAX_TOKENS. Matches the
-    'm3' token bounded by non-alphanumerics so 'gm3'/'pm3'/'rm3' do NOT trigger,
-    but 'MiniMax-M3', 'minimax-m3-0603-fp4', 'MiniMaxAI/MiniMax-M3-NVFP4' all do.
+    'm3' or 'm4' token bounded by non-alphanumerics so 'gm3'/'pm4'/'rm3' do NOT trigger,
+    but 'MiniMax-M4', 'MiniMax-M3', 'MiniMax-M3.1-Flash', 'minimax-m3-0603-fp4' all do.
 
     Returns the (possibly mutated) extra_body. The previous value, if any, is
     logged so caller intent stays auditable.
@@ -34,10 +35,10 @@ def _maybe_force_m3_max_tokens(model: str, extra_body: dict) -> dict:
     if extra_body is None:
         extra_body = {}
     prev_max = extra_body.get("max_tokens")
-    extra_body["max_tokens"] = M3_DEFAULT_MAX_TOKENS
-    if prev_max != M3_DEFAULT_MAX_TOKENS:
+    if not isinstance(prev_max, int) or prev_max < M3_DEFAULT_MAX_TOKENS:
+        extra_body["max_tokens"] = M3_DEFAULT_MAX_TOKENS
         logger.info(
-            f"🔒 [M3 detected: {model}] Forced max_tokens={M3_DEFAULT_MAX_TOKENS} "
+            f"🔒 [M3/M4 detected: {model}] Forced max_tokens={M3_DEFAULT_MAX_TOKENS} "
             f"(previous={prev_max!r}) to avoid length truncation"
         )
     return extra_body
@@ -56,6 +57,11 @@ async def run_provider_verification(
     openrouter_provider: str = None,
     api_format: str = "openai",
     extra_body: dict = None,
+    suite: str = "all",
+    judge_config: JudgeRuntimeConfig = None,
+    use_case_repeat: bool = False,
+    repeat_override: int = None,
+    progress_file: str = None,
 ) -> dict:
     """Run verification for a single provider"""
     provider_name = provider_config["name"]
@@ -99,6 +105,11 @@ async def run_provider_verification(
             openrouter_provider=openrouter_provider,
             api_format=api_format,
             default_headers=default_headers,
+            suite=suite,
+            judge_config=judge_config,
+            use_case_repeat=use_case_repeat,
+            repeat_override=repeat_override,
+            progress_file=progress_file,
         )
         
         await runner.validate_file(file_path)
@@ -135,6 +146,11 @@ async def batch_verify_providers(
     openrouter_provider: str = None,
     api_format: str = "openai",
     extra_body: dict = None,
+    suite: str = "all",
+    judge_config: JudgeRuntimeConfig = None,
+    use_case_repeat: bool = False,
+    repeat_override: int = None,
+    progress_file: str = None,
 ):
     """Batch verify all providers"""
     # Read provider configuration
@@ -150,6 +166,11 @@ async def batch_verify_providers(
     if parallel_providers == 1:
         results = []
         for provider in providers:
+            prov_progress = (
+                progress_file
+                if (progress_file and len(providers) == 1)
+                else (os.path.join(output_dir, f".{provider['name']}_progress.json") if progress_file else None)
+            )
             result = await run_provider_verification(
                 provider,
                 test_file,
@@ -163,6 +184,11 @@ async def batch_verify_providers(
                 openrouter_provider,
                 api_format,
                 extra_body,
+                suite,
+                judge_config,
+                use_case_repeat=use_case_repeat,
+                repeat_override=repeat_override,
+                progress_file=prov_progress,
             )
             results.append(result)
     else:
@@ -171,6 +197,11 @@ async def batch_verify_providers(
         
         async def run_with_semaphore(provider):
             async with semaphore:
+                prov_progress = (
+                    os.path.join(output_dir, f".{provider['name']}_progress.json")
+                    if progress_file
+                    else None
+                )
                 return await run_provider_verification(
                     provider,
                     test_file,
@@ -184,6 +215,11 @@ async def batch_verify_providers(
                     openrouter_provider,
                     api_format,
                     extra_body,
+                    suite,
+                    judge_config,
+                    use_case_repeat=use_case_repeat,
+                    repeat_override=repeat_override,
+                    progress_file=prov_progress,
                 )
         
         tasks = [run_with_semaphore(provider) for provider in providers]
@@ -243,7 +279,15 @@ async def main():
     
     parser.add_argument(
         "test_file",
-        help="Test data file path (JSONL format), e.g.: sample.jsonl",
+        nargs="?",
+        default="cases",
+        help="Cases directory (cases/) or JSONL test file path (default: cases)",
+    )
+    parser.add_argument(
+        "--suite",
+        choices=["all", "toolcall", "badpattern", "language"],
+        default="all",
+        help="Suite subset to verify: all (default), toolcall, badpattern, or language",
     )
     
     parser.add_argument(
@@ -283,8 +327,8 @@ async def main():
     parser.add_argument(
         "--retries",
         type=int,
-        default=3,
-        help="Number of retries on failure (default: 3)",
+        default=10,
+        help="Number of retries on failure (default: 10)",
     )
     
     parser.add_argument(
@@ -321,17 +365,56 @@ async def main():
         default=None,
         help="Extra body parameters as JSON string, e.g., '{\"safety\": {\"input_level\": \"none\"}}'",
     )
-    
+    parser.add_argument(
+        "--use-case-repeat",
+        action="store_true",
+        help="Expand each case by its configured eval.repeat count in a single unified run",
+    )
+    parser.add_argument(
+        "--repeat",
+        type=int,
+        default=None,
+        help="Override repeat count for every case in a single unified run",
+    )
+    parser.add_argument(
+        "--progress-file",
+        type=str,
+        default=None,
+        help="Optional JSON progress file path updated atomically during execution",
+    )
+    parser.add_argument("--judge-base-url", type=str, default=None, help="Judge LLM API base URL (or env JUDGE_BASE_URL)")
+    parser.add_argument("--judge-api-key", type=str, default=None, help="Judge LLM API key (or env JUDGE_API_KEY)")
+    parser.add_argument("--judge-model", type=str, default=None, help="Primary Judge model (or env JUDGE_MODEL)")
+    parser.add_argument("--judge-fallback-model", type=str, default=None, help="Fallback Judge model (or env JUDGE_FALLBACK_MODEL)")
+    parser.add_argument("--judge-max-tokens", type=int, default=None, help="Max tokens for Judge model (default: 32768)")
+    parser.add_argument("--judge-concurrency", type=int, default=None, help="Concurrency for Phase-2 Judge calls (default: 10)")
+
     args = parser.parse_args()
     
     extra_body = None
     if args.extra_body:
         try:
             extra_body = json.loads(args.extra_body)
-            logger.info(f"Using extra_body: {extra_body}")
         except json.JSONDecodeError as e:
             parser.error(f"Invalid JSON for --extra-body: {e.msg}")
+        if not isinstance(extra_body, dict):
+            parser.error("--extra-body must be a JSON object")
+        logger.info(f"Using extra_body: {extra_body}")
     
+    judge_cfg = JudgeRuntimeConfig.from_env(
+        base_url=args.judge_base_url,
+        api_key=args.judge_api_key,
+        model=args.judge_model,
+        fallback_model=args.judge_fallback_model,
+        max_tokens=args.judge_max_tokens,
+        concurrency=args.judge_concurrency,
+    )
+    if not judge_cfg.api_key and dataset_requires_llm_judge(args.test_file, args.suite):
+        parser.error(
+            "JUDGE_API_KEY is required because the selected test set contains `llm_judge` cases. "
+            "Set `export JUDGE_API_KEY=...` (and optional `JUDGE_BASE_URL` / `JUDGE_MODEL`) or pass `--judge-api-key`."
+        )
+
     await batch_verify_providers(
         provider_file=args.provider_file,
         test_file=args.test_file,
@@ -346,6 +429,11 @@ async def main():
         openrouter_provider=args.openrouter_provider,
         api_format=args.api_format,
         extra_body=extra_body,
+        suite=args.suite,
+        judge_config=judge_cfg,
+        use_case_repeat=args.use_case_repeat,
+        repeat_override=args.repeat,
+        progress_file=args.progress_file,
     )
 
 

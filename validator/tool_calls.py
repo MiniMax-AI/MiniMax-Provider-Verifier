@@ -1,7 +1,5 @@
 import json
 
-from jsonschema import validate, ValidationError
-
 from validator import BaseValidator
 
 # Common command prefixes that indicate a merged argument when followed by a space
@@ -85,11 +83,6 @@ class ToolCallsValidator(BaseValidator):
 
         if finish_reason == "tool_calls":
             tools = request.get("tools") or []
-            # The key is always present after model_dump() (and in the stream
-            # path) and is None when the provider sent no calls. Treat None, a
-            # missing message or a non-list value as "no tool calls" so the
-            # sample is scored as an invalid tool-call finish instead of
-            # raising and dropping out of the summary.
             message = choice.get("message") or {}
             tool_calls = message.get("tool_calls")
             if not isinstance(tool_calls, list):
@@ -125,6 +118,16 @@ class ToolCallsValidator(BaseValidator):
         }
 
         for r in results:
+            if r.get("status") != "success":
+                continue
+            has_explicit_tc_label = r.get("expected_tool_call") in (True, False) and "tool_calls_finish_reason" in r
+            if not has_explicit_tc_label:
+                suite = r.get("suite")
+                if suite is not None and suite != "toolcall":
+                    continue
+                if r.get("scenario_check_checked") or r.get("language_following_checked"):
+                    continue
+
             finish_reason = r.get("tool_calls_finish_reason")
             tool_calls_valid = r.get("tool_calls_valid")
             tool_calls_count = r.get("tool_calls_count", 0)
@@ -173,22 +176,29 @@ class ToolCallsValidator(BaseValidator):
 
     def validate_tool_call(self, tool_call: dict, tools: list[dict]) -> bool:
         """Validate tool call arguments against schema."""
+        from jsonschema import ValidationError, validate
+
         try:
             tool_name = tool_call["function"]["name"]
-            schema = next(
+            tool_def = next(
                 (
-                    t["function"]["parameters"]
+                    t["function"]
                     for t in tools
-                    if t["function"]["name"] == tool_name
+                    if isinstance(t, dict)
+                    and isinstance(t.get("function"), dict)
+                    and t["function"].get("name") == tool_name
                 ),
                 None,
             )
-            if not schema:
+            if tool_def is None:
                 print(f"No schema for tool {tool_name}")
                 return False
             args = tool_call["function"]["arguments"]
             if isinstance(args, str):
-                args = json.loads(args)
+                args = json.loads(args) if args.strip() else {}
+            schema = tool_def.get("parameters")
+            if schema is None:
+                return isinstance(args, dict)
             validate(instance=args, schema=schema)
 
             # Additional: validate array command format

@@ -8,13 +8,57 @@ Calculate tool call similarity metrics:
 5. Error-Only-Reasoning-Rate (errors containing only reasoning)
 """
 
+import hashlib
 import json
+import math
 import os
 import glob
+from collections import defaultdict, deque
 from typing import Dict, List, Tuple, Optional
 from pathlib import Path
-import numpy as np
 import argparse
+
+_PROMPT_HASH_STRIP_KEYS = frozenset({
+    "model",
+    "stream",
+    "case_id",
+    "suite",
+    "eval",
+    "repeat",
+    "repeat_index",
+    "subcategory",
+    "judge_config",
+    "check_type",
+    "expected_tool_call",
+    "scenario_check",
+    "badpattern_checks",
+})
+
+
+def compute_prompt_hash(request: Optional[Dict]) -> Optional[str]:
+    """Compute a model-agnostic canonical hash of a request dict for cross-run case alignment."""
+    if not isinstance(request, dict) or not request:
+        return None
+    clean = {k: v for k, v in request.items() if k not in _PROMPT_HASH_STRIP_KEYS}
+    if not clean:
+        return None
+    payload = json.dumps(clean, sort_keys=True, ensure_ascii=False)
+    return hashlib.md5(payload.encode("utf-8")).hexdigest()
+
+
+def is_toolcall_case(result: Dict) -> bool:
+    """Return True iff the result row belongs to the toolcall evaluation suite."""
+    if not isinstance(result, dict):
+        return False
+    suite = result.get("suite")
+    if suite is not None:
+        return suite == "toolcall"
+    if result.get("scenario_check_checked") or result.get("language_following_checked"):
+        return False
+    if "expected_tool_call" in result:
+        return result.get("expected_tool_call") in (True, False)
+    # Synthetic unit-test rows that carry only response choices
+    return True
 
 
 def load_jsonl(file_path: str) -> List[Dict]:
@@ -104,36 +148,130 @@ def get_finish_reason(result: Dict) -> str:
         return f'error_exception_{type(e).__name__}'
 
 
+def _pair_grouped_lists(
+    o_list: List[Dict], m_list: List[Dict]
+) -> List[Tuple[Dict, Dict]]:
+    """Pair repeated observations of a single case by repeat_index (or encounter order)."""
+    o_rows = [
+        r
+        for _, r in sorted(
+            enumerate(o_list, 1),
+            key=lambda item: (int(item[1].get("repeat_index") or item[0]), item[0]),
+        )
+    ]
+    m_rows = [
+        r
+        for _, r in sorted(
+            enumerate(m_list, 1),
+            key=lambda item: (int(item[1].get("repeat_index") or item[0]), item[0]),
+        )
+    ]
+    if len(o_rows) == len(m_rows):
+        return list(zip(o_rows, m_rows))
+    if len(o_rows) == 1 and len(m_rows) > 1:
+        return [(o_rows[0], m) for m in m_rows]
+
+    m_by_rep: Dict[int, deque] = defaultdict(deque)
+    for idx, m in enumerate(m_rows, 1):
+        m_by_rep[int(m.get("repeat_index") or idx)].append(m)
+
+    pairs: List[Tuple[Dict, Dict]] = []
+    for idx, o in enumerate(o_rows, 1):
+        rep = int(o.get("repeat_index") or idx)
+        if m_by_rep.get(rep):
+            pairs.append((o, m_by_rep[rep].popleft()))
+    if not pairs:
+        pairs.extend(zip(o_rows[: len(m_rows)], m_rows[: len(o_rows)]))
+    return pairs
+
+
+def _pair_toolcall_rows(
+    official_results: List[Dict], model_results: List[Dict]
+) -> List[Tuple[Dict, Dict]]:
+    """Align official and evaluated toolcall rows by (case_id, repeat_index) or model-agnostic prompt_hash."""
+    off_tc = [r for r in official_results if is_toolcall_case(r)]
+    mod_tc = [r for r in model_results if is_toolcall_case(r)]
+
+    if (
+        off_tc
+        and mod_tc
+        and all(r.get("case_id") for r in off_tc)
+        and all(r.get("case_id") for r in mod_tc)
+    ):
+        off_by_id: Dict[str, List[Dict]] = defaultdict(list)
+        mod_by_id: Dict[str, List[Dict]] = defaultdict(list)
+        case_order: List[str] = []
+        for o in off_tc:
+            cid = o["case_id"]
+            if cid not in off_by_id:
+                case_order.append(cid)
+            off_by_id[cid].append(o)
+        for m in mod_tc:
+            mod_by_id[m["case_id"]].append(m)
+
+        pairs: List[Tuple[Dict, Dict]] = []
+        for cid in case_order:
+            if cid in mod_by_id:
+                pairs.extend(_pair_grouped_lists(off_by_id[cid], mod_by_id[cid]))
+        if pairs:
+            return pairs
+
+    off_hashes = [compute_prompt_hash(r.get("request")) for r in off_tc]
+    mod_hashes = [compute_prompt_hash(r.get("request")) for r in mod_tc]
+    if any(off_hashes) and any(mod_hashes):
+        off_by_hash: Dict[str, List[Dict]] = defaultdict(list)
+        mod_by_hash: Dict[str, List[Dict]] = defaultdict(list)
+        hash_order: List[str] = []
+        for o, h in zip(off_tc, off_hashes):
+            if h is not None:
+                if h not in off_by_hash:
+                    hash_order.append(h)
+                off_by_hash[h].append(o)
+        for m, h in zip(mod_tc, mod_hashes):
+            if h is not None:
+                mod_by_hash[h].append(m)
+
+        pairs = []
+        for h in hash_order:
+            if h in mod_by_hash:
+                pairs.extend(_pair_grouped_lists(off_by_hash[h], mod_by_hash[h]))
+        return pairs
+
+    min_len = min(len(off_tc), len(mod_tc))
+    return list(zip(off_tc[:min_len], mod_tc[:min_len]))
+
+
 def calculate_tool_call_f1(official_results: List[Dict], model_results: List[Dict]) -> Dict:
     """
-    Calculate ToolCalls-Trigger Similarity (F1 Score)
-    
-    Args:
-        official_results: Gold standard results
-        model_results: Model results to evaluate
-    
-    Returns:
-        Dict containing TP, FP, FN, TN, precision, recall, f1
+    Calculate ToolCalls-Trigger Similarity (F1 Score) strictly over paired toolcall
+    cases where BOTH official baseline and evaluated model succeeded (status == 'success').
     """
-    if len(official_results) != len(model_results):
-        raise ValueError(f"Sample count mismatch: gold standard {len(official_results)}, evaluated {len(model_results)}")
-    
+    pairs = _pair_toolcall_rows(official_results, model_results)
+
     tp = fp = fn = tn = 0
-    error_count = 0
-    error_detail = {}
-    
-    for official, model in zip(official_results, model_results):
+    excluded_failed_count = 0
+    error_detail: Dict[str, int] = {}
+
+    for official, model in pairs:
+        official_status = official.get("status", "success")
+        model_status = model.get("status", "success")
         official_reason = get_finish_reason(official)
         model_reason = get_finish_reason(model)
-        
-        # Count error cases
-        if model_reason.startswith('error_'):
-            error_count += 1
-            error_detail[model_reason] = error_detail.get(model_reason, 0) + 1
-        
-        official_is_tool_call = (official_reason == 'tool_calls')
-        model_is_tool_call = (model_reason == 'tool_calls')
-        
+
+        if (
+            official_status != "success"
+            or model_status != "success"
+            or official_reason.startswith("error_")
+            or model_reason.startswith("error_")
+        ):
+            excluded_failed_count += 1
+            reason_key = model_reason if model_status != "success" or model_reason.startswith("error_") else f"baseline_{official_reason}"
+            error_detail[reason_key] = error_detail.get(reason_key, 0) + 1
+            continue
+
+        official_is_tool_call = official_reason == "tool_calls"
+        model_is_tool_call = model_reason == "tool_calls"
+
         if official_is_tool_call and model_is_tool_call:
             tp += 1
         elif not official_is_tool_call and model_is_tool_call:
@@ -142,22 +280,34 @@ def calculate_tool_call_f1(official_results: List[Dict], model_results: List[Dic
             fn += 1
         else:
             tn += 1
-    
-    precision = tp / (tp + fp) if (tp + fp) > 0 else 0
-    recall = tp / (tp + fn) if (tp + fn) > 0 else 0
-    f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0
-    
+
+    evaluated_samples = tp + fp + fn + tn
+    if evaluated_samples == 0:
+        precision = None
+        recall = None
+        f1 = None
+    else:
+        precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+        recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+        f1 = (
+            2 * precision * recall / (precision + recall)
+            if (precision + recall) > 0
+            else 0.0
+        )
+
     return {
-        'tp': tp,
-        'fp': fp,
-        'fn': fn,
-        'tn': tn,
-        'precision': precision,
-        'recall': recall,
-        'f1': f1,
-        'total_samples': len(official_results),
-        'error_count': error_count,
-        'error_detail': error_detail
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "tn": tn,
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+        "total_samples": len(pairs),
+        "evaluated_samples": evaluated_samples,
+        "excluded_failed_count": excluded_failed_count,
+        "error_count": excluded_failed_count,
+        "error_detail": error_detail,
     }
 
 
@@ -203,17 +353,14 @@ def cosine_similarity(probs1: List[float], probs2: List[float]) -> float:
     Returns:
         Similarity in range [0, 1], 1 means identical
     """
-    vec1 = np.array(probs1)
-    vec2 = np.array(probs2)
-    
-    norm1 = np.linalg.norm(vec1)
-    norm2 = np.linalg.norm(vec2)
+    norm1 = math.sqrt(sum(x * x for x in probs1))
+    norm2 = math.sqrt(sum(y * y for y in probs2))
     
     if norm1 == 0 or norm2 == 0:
         return 0.0
     
-    cos_sim = np.dot(vec1, vec2) / (norm1 * norm2)
-    return float(cos_sim)
+    dot = sum(x * y for x, y in zip(probs1, probs2))
+    return float(dot / (norm1 * norm2))
 
 
 def calculate_toolcall_schema_accuracy(summary: Dict) -> Dict:
@@ -241,19 +388,17 @@ def calculate_toolcall_schema_accuracy(summary: Dict) -> Dict:
 def calculate_error_only_reasoning(results: List[Dict]) -> Dict:
     """
     Check if there are errors with only reasoning while content and tool_calls are empty
-    
-    Args:
-        results: Model's result list
-    
-    Returns:
-        Dict containing error_only_reasoning statistics
+    strictly over successful responses (status == 'success').
     """
     error_only_reasoning_count = 0
-    total_checked = len(results)
+    total_checked = 0
     
     for result in results:
         try:
-            if not result or 'response' not in result:
+            if not result or result.get("status", "success") != "success":
+                continue
+            total_checked += 1
+            if "response" not in result:
                 continue
             
             response = result.get('response')
@@ -262,6 +407,9 @@ def calculate_error_only_reasoning(results: List[Dict]) -> Dict:
             
             choices = response.get('choices')
             if choices is None or len(choices) == 0:
+                continue
+
+            if choices[0].get('finish_reason') == 'length':
                 continue
             
             message = choices[0].get('message')
