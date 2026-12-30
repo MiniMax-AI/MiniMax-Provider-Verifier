@@ -8,7 +8,7 @@ from pathlib import Path
 
 import megfile
 from loguru import logger
-from verify import ValidatorRunner
+from verify import ValidatorRunner, parse_attempt_budget
 
 
 # Models that need a large output budget. See full rationale below — pass@10 on
@@ -282,9 +282,9 @@ async def main():
     
     parser.add_argument(
         "--retries",
-        type=int,
+        type=parse_attempt_budget,
         default=3,
-        help="Number of retries on failure (default: 3)",
+        help="Maximum attempts per query including the first (minimum: 1, default: %(default)s)",
     )
     
     parser.add_argument(

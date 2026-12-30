@@ -172,7 +172,7 @@ python verify.py sample.jsonl \
 - `--output` (optional, default=results.jsonl): File to write detailed, per-input results.
 - `--summary` (optional, default=summary.json): File to write aggregated metrics computed from results.
 - `--timeout` (optional, int, default=600): Per-request timeout in seconds.
-- `--retries` (optional, int, default=3): Max automatic retries per request.
+- `--retries` (optional, positive integer, default=10): Maximum attempts per query, including the first. The verifier handles retries for both streaming and non-streaming requests. The batch script defaults to 3 attempts.
 - `--extra-body` (optional, JSON string): Extra fields to merge into each request's payload (e.g., decoding parameters).
 - `--incremental` (flag): Only rerun previously failed or new requests, merging with existing output; recomputes the summary.
 

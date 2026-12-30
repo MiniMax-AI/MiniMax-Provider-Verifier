@@ -62,7 +62,7 @@ def _run(runner, fake_create):
     req = {"data_index": 1, "raw": RAW_REQUEST, "prepared": prepared, "hash": "h"}
     result = asyncio.run(runner.process_request(req, 1))
     runner.results = [result]
-    runner.compute_summary()
+    runner.compute_summary(query_count=1)
     return result, runner.summary
 
 

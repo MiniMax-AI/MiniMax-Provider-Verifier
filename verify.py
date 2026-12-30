@@ -24,6 +24,17 @@ from validator import (
 )
 
 
+def parse_attempt_budget(value: str) -> int:
+    """Parse --retries as a total number of attempts, including the first."""
+    try:
+        attempts = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("expected an integer") from None
+    if attempts < 1:
+        raise argparse.ArgumentTypeError("must be at least 1 (including the first attempt)")
+    return attempts
+
+
 def compute_hash(obj: dict) -> str:
     """Compute a stable hash of the request dict."""
     s = json.dumps(obj, sort_keys=True, ensure_ascii=False)
@@ -61,6 +72,8 @@ class ValidatorRunner:
         api_format: str = "openai",
         default_headers: Optional[dict] = None,
     ):
+        if max_retries < 1:
+            raise ValueError("max_retries must be at least 1 (including the first attempt)")
         self.model = model
         self.base_url = base_url
         self.api_key = api_key or os.environ.get("OPENAI_API_KEY")
@@ -92,7 +105,9 @@ class ValidatorRunner:
             api_key=self.api_key,
             base_url=self.base_url,
             timeout=self.timeout,
-            max_retries=self.max_retries,
+            # send_request owns the attempt budget, including stream failures.
+            # SDK retries would multiply the budget and bypass all_request_count.
+            max_retries=0,
             default_headers=self.default_headers or None,
         )
         if self.default_headers:
@@ -651,9 +666,9 @@ async def main():
     )
     parser.add_argument(
         "--retries",
-        type=int,
+        type=parse_attempt_budget,
         default=10,
-        help="Number of retries on failure (default: 3)",
+        help="Maximum attempts per query including the first (minimum: 1, default: %(default)s)",
     )
     parser.add_argument(
         "--extra-body",
