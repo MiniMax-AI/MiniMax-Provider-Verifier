@@ -75,11 +75,9 @@ def _assert_calls(r: dict, tools: list, msg: str, schema_check: bool = True) -> 
     calls = get_tool_calls(r)
     for i, c in enumerate(calls):
         assert c["name"] in schemas, f"{msg}: call[{i}] name={c['name']!r} is not declared in {sorted(schemas)}"
-        assert c["arguments_obj"] is not None, (
-            f"{msg}: call[{i}] arguments are not a JSON object: {c['arguments_raw'][:300]!r}"
-        )
+        args = parse_arguments(c["arguments_raw"], f"{msg}: call[{i}]")
         if schema_check:
-            validate_json_schema(c["arguments_obj"], schemas[c["name"]], f"{msg}: call[{i}] {c['name']}")
+            validate_json_schema(args, schemas[c["name"]], f"{msg}: call[{i}] {c['name']}")
     ids = [c["id"] for c in calls]
     assert all(ids) and len(set(ids)) == len(ids), f"{msg}: call ids should be non-empty and distinct: {ids}"
     return calls
