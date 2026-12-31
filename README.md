@@ -8,35 +8,32 @@
 
 We evaluate multiple dimensions of vendor deployments, including tool-calling behavior, schema correctness, and system stability (e.g., detecting potential misconfigurations like incorrect top-k settings).
 
-The primary metrics are:
+The primary metrics are (**`Query-Success-Rate` is computed standalone**; all other metrics are computed strictly over successful responses `status == "success"`):
 
 * **Query-Success-Rate:** Measures the probability that a provider can eventually return a valid response successfully when allowed up to `max_retry=10` attempts.
   - `query_success_rate = successful_query_count / total_query_count`
 
-* **ToolCalls-Match-Rate:** Measures how well the model's "whether to trigger tool-calls" behavior matches the expected labels. Each test case is annotated with `expected_tool_call` (whether a tool call is expected), and this metric calculates the proportion of cases where the actual result matches the expected result.
-  - `tool_calls_match_rate = (tool_calls_finish_tool_calls + stop_finish_stop) / expected_tool_call_total_count`
+* **ToolCalls-Match-Rate:** Over successful `toolcall` cases, measures how well the model's "whether to trigger tool-calls" behavior matches expected labels.
+  - `tool_calls_match_rate = (tool_calls_finish_tool_calls + stop_finish_stop) / expected_tool_call_success_count`
   - Confusion Matrix Statistics:
     - `tool_calls_finish_tool_calls`: expected tool_call, actual tool_call (TP)
     - `tool_calls_finish_stop`: expected tool_call, actual stop (FN)
     - `stop_finish_tool_calls`: expected stop, actual tool_call (FP)
     - `stop_finish_stop`: expected stop, actual stop (TN)
 
-* **ToolCalls-Schema-Accuracy:** Measures the correctness rate of tool-call payloads (e.g., function name and arguments meeting the expected schema) conditional on tool-call being triggered.
+* **ToolCalls-Schema-Accuracy:** Over successful responses that triggered tool calls, measures the proportion whose function name and arguments satisfy the JSON Schema.
   - `schema_accuracy = tool_calls_successful_count / tool_calls_finish_tool_calls`
 
-* **ToolCalls-Trigger Similarity:** Measures the similarity between a third-party deployment's tool-call triggering behavior and the official MiniMax deployment, using the F1 score with the official results as the gold standard.
+* **ToolCalls-Trigger Similarity:** Over paired `toolcall` cases where both official baseline and evaluated deployment succeeded, measures F1 similarity of tool-call triggering.
   - `precision = TP / (TP + FP)`
   - `recall = TP / (TP + FN)`
   - `trigger_similarity = 2 * precision * recall / (precision + recall)`
 
-* **Error-Only-Reasoning-Rate:** Detects a specific error pattern where the model outputs only Chain-of-Thought reasoning without providing valid content or the required tool calls. The presence of this pattern strongly indicates a deployment issue.
-  - `error_only_reasoning_rate = error_only_reasoning_count / error_only_reasoning_checked_count`
+* **Badpattern-Rate:** Over successful `badpattern` cases, measures the proportion of responses that hit abnormal behavior patterns (`lower is better`).
+  - `badpattern_rate = badpattern_hit_count / badpattern_expected_count`
 
-* **Language-Following-Success-Rate:** Checks whether the model follows language requirements in minor language scenarios; this is sensitive to top-k and related decoding parameters.
+* **Language-Following-Success-Rate:** Over successful `language` cases, checks whether the model follows target language constraints.
   - `language_following_success_rate = language_following_valid_count / language_following_checked_count`
-
-* **Scenario-Check-Pass-Rate:** Validates model behavior in scenario-specific checks, such as whether the model can correctly recall the original parameter order from tool definitions. This metric is sensitive to providers that reorder JSON object keys (e.g., alphabetical sorting of `parameters.properties`), which can degrade the model's schema comprehension.
-  - `scenario_check_pass_rate = scenario_check_valid_count / scenario_check_checked_count`
 
 ## Evaluation Results
 
@@ -44,11 +41,11 @@ The evaluation results below are computed using our initial release of test prom
 
 ### MiniMax-M4 Model
 
-| Metric | Query-Success-Rate | ToolCalls-Match-Rate | ToolCalls-Schema-Accuracy | Error-Only-Reasoning-Rate | Language-Following-Success-Rate | Scenario-Check-Pass-Rate |
-|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|--------------------------|
-| MiniMax-M4 | 100.00% | 99.00% | 99.52% | 0.00% | 100.00% | 100.00% |
+| Metric | Query-Success-Rate | ToolCalls-Match-Rate | ToolCalls-Schema-Accuracy | Badpattern-Rate | Language-Following-Success-Rate |
+|--------|--------------------|-----------------------------|--------------------|-----------------|----------------------------------|
+| MiniMax-M4 | 100.00% | 100.00% | 99.53% | 7.72% | 92.33% |
 
-> Baseline results: official MiniMax-M4 deployment, `pass@10` mean. Result folder: `output-dir/MiniMax-M4/`.
+> Baseline results: official MiniMax-M4 deployment. Result folder: `output-dir/MiniMax-M4/`.
 
 
 ### MiniMax-M3.1-Flash Model
@@ -139,55 +136,65 @@ Should be **≥98%**, we observed a minimum similarity of 98.2% after 10 repeate
 * **ToolCalls-Schema-Accuracy**:
 Should be **≥98%**, reflects standard adherence to formatting and schema requirements.
 
-* **Error-Only-Reasoning-Rate**:
-Should be **0%**. Any presence of "reasoning-only" output (no final answer or tool-call) strongly signals deployment issues.
+* **Badpattern-Rate**:
+Should stay close to the target model's official baseline (`lower is better`, e.g., within **≤ +3.0%** of `MiniMax-M4`'s `7.72%` baseline).
 
 * **Language-Following-Success-Rate**:
-Should be **≥40%**, based on repeated internal evaluations, values below this threshold indicate potential decoding issues, particularly in minor language scenarios.
-
-* **Scenario-Check-Pass-Rate**:
-Should be **100%**. This metric checks whether the provider preserves the original JSON key order in tool definitions. Failures indicate the provider is reordering `parameters.properties` keys (e.g., alphabetical sorting), which can impair model performance on complex nested schemas.
+Should align closely with the target model's official baseline (e.g., `92.33%` on `MiniMax-M4`; `≥40%` floor on early legacy generations). Significant drops typically indicate decoding misconfigurations or routing degradation on non-English prompts.
 
 ## Get Started
 
-`verify.py` runs the validation pipeline against a JSONL test set (each line is an entire request body), issues requests concurrently, and outputs both detailed results and an aggregated summary.
+`verify.py` evaluates the **268-case** benchmark (`cases/toolcall.jsonl`, `cases/badpattern.jsonl`, `cases/language.jsonl`).
+
+> **Note**: Some `badpattern` and `language` cases use an LLM Judge. Set `JUDGE_API_KEY` (defaults to `MiniMax-M4` on `https://api.minimax.io/v1`, overridable via `JUDGE_BASE_URL` and `JUDGE_MODEL`) to evaluate all 268 cases.
 
 ### Example
 
 ```bash
-python verify.py sample.jsonl \
-  --model minimax/minimax-m2 \
+export JUDGE_API_KEY="YOUR_JUDGE_API_KEY"
+
+python verify.py cases \
+  --model MiniMax-M4 \
   --base-url https://YOUR_BASE_URL/v1 \
   --api-key YOUR_API_KEY \
+  --stream \
   --concurrency 5
 ```
 
 ### Argument Reference
 
-- `sample.jsonl`: Path to the JSONL test set.
-- `--model` (required): Evaluation model name. Example: `minimax/minimax-m2`.
+- `file_path` (optional, default=`cases`): Path to the `cases/` directory (or a custom single JSONL test set file).
+- `--suite` (optional, default=`all`): Filter to a specific suite (`all` / `toolcall` / `badpattern` / `language`).
+- `--model` (required): Evaluation model name. Example: `MiniMax-M4`.
 - `--base-url` (required): Provider's API endpoint base. Example: `https://YOUR_BASE_URL/v1`.
 - `--api-key` (optional): Authentication token; alternatively set `OPENAI_API_KEY` in the environment.
 - `--concurrency` (optional, int, default=5): Max concurrent requests.
 - `--output` (optional, default=results.jsonl): File to write detailed, per-input results.
 - `--summary` (optional, default=summary.json): File to write aggregated metrics computed from results.
 - `--timeout` (optional, int, default=600): Per-request timeout in seconds.
-- `--retries` (optional, int, default=3): Max automatic retries per request.
+- `--retries` (optional, int, default=10): Max automatic retries per request.
 - `--extra-body` (optional, JSON string): Extra fields to merge into each request's payload (e.g., decoding parameters).
+- `--stream` (flag): Enable streaming mode.
+- `--use-case-repeat` (flag): Run each case according to its configured `eval.repeat` count in a single unified pool.
+- `--repeat` (optional, int): Override repeat count uniformly for every case.
+- `--judge-api-key` / `--judge-base-url` / `--judge-model`: Judge LLM settings (required when evaluating `badpattern` or `language` suites; also configurable via `JUDGE_API_KEY` / `JUDGE_BASE_URL` / `JUDGE_MODEL`).
 - `--incremental` (flag): Only rerun previously failed or new requests, merging with existing output; recomputes the summary.
 
-### Batch Testing (Recommended: pass@10)
+### Batch Testing
 
-For comprehensive evaluation with statistical significance, we recommend using the batch verification script which runs multiple iterations and aggregates metrics:
+For multi-loop evaluation with statistical significance, use the batch verification script (which runs each case according to its configured `eval.repeat` count and compares against the official baseline):
 
 ```bash
+export JUDGE_API_KEY='your-judge-api-key'
+
 bash run_batch_sequential.sh \
   --module 'provider-name' \
   --url 'https://api.example.com/v1/' \
-  --model 'model-name' \
+  --model 'MiniMax-M4' \
   --api-key 'your-api-key' \
   --max-workers 10 \
-  --mm-model 'MiniMax-M2.5'
+  --stream \
+  --mm-model 'MiniMax-M4'
 ```
 
 **Parameters:**
@@ -197,21 +204,24 @@ bash run_batch_sequential.sh \
 - `--model`: Model name (required)
 - `--api-key`: API key (required)
 - `--max-workers`: Concurrent request count (default: 10)
+- `--repeat`: Optional uniform repeat override per case (default: runs each case according to its configured `eval.repeat`)
 - `--stream`: Enable streaming mode
-- `--debug`: Debug mode, only run first 10 cases
+- `--debug`: Debug mode, runs 10 sampled cases across suites
 - `--extra-body`: Extra request body parameters (JSON format)
-- `--mm-model`: MiniMax baseline model name for comparison (default: MiniMax-M2.5)
+- `--mm-model`: MiniMax baseline model name for comparison (default: `MiniMax-M4`)
+- `--judge-api-key` / `--judge-url` / `--judge-model`: Judge LLM settings (or via `JUDGE_API_KEY` / `JUDGE_BASE_URL` / `JUDGE_MODEL`)
 
 The script will:
-1. Execute 10 verification loops (pass@10)
-2. Calculate aggregated metrics across all loops
+1. Execute all 268 cases in a single unified pool according to each case's configured `eval.repeat` count
+2. Calculate aggregated metrics across all repeats
 3. Compare results with the baseline model
-4. Generate detailed metrics reports in `output-dir/batch_<timestamp>/`
+4. Save flat single-directory results in `output-dir/batch_<timestamp>/`
 
 **Output:**
-- `metrics_report.json`: Aggregated metrics from all loops
+- `<module>_results.jsonl`: Per-request evaluation records (with `repeat_index`)
+- `<module>_summary.json`: Aggregated summary statistics
+- `metrics_report.json`: Aggregated metrics report
 - `comparison_report.json`: Comparison with baseline model
-- Individual loop results in `loop_01/`, `loop_02/`, etc.
 
 ## Roadmap
 

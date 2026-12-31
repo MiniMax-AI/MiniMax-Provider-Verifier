@@ -28,9 +28,12 @@ Thank you for your interest in contributing! We welcome contributions from the c
    ```bash
    # Install dependencies
    uv sync
-   
-   # Run your tests
-   python verify.py sample.jsonl --model "test-model" --base-url "https://api.example.com/v1"
+
+   # Run unit tests
+   PYTHONPATH=. python -m pytest tests -v
+
+   # Smoke-test against an OpenAI-compatible endpoint (evaluates all 268 cases in cases/)
+   python verify.py cases --model "test-model" --base-url "https://api.example.com/v1"
    ```
 
 6. **Commit Your Changes**

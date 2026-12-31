@@ -8,35 +8,32 @@
 
 我们从工具调用（Tool Calling）、模式正确性及配置稳定性（如 top-k 设置）等多个维度对供应商的部署进行评估。
 
-主要指标包括：
+主要指标包括（**`Query-Success-Rate` 独立统计请求成功率**；其余指标均仅在成功返回的样本 `status == "success"` 上计算）：
 
 * **请求成功率（Query-Success-Rate）：** 衡量在允许最多 `max_retry=10` 次尝试的情况下，供应商最终成功返回有效响应的概率。
   - `query_success_rate = successful_query_count / total_query_count`
 
-* **工具调用匹配率（ToolCalls-Match-Rate）：** 衡量模型在"是否触发工具调用"这一行为上与预期标签的匹配程度。每个测试用例都标注了 `expected_tool_call`（是否预期触发工具调用），该指标计算预期与实际结果相符的比例。
-  - `tool_calls_match_rate = (tool_calls_finish_tool_calls + stop_finish_stop) / expected_tool_call_total_count`
+* **工具调用匹配率（ToolCalls-Match-Rate）：** 仅在成功返回的 `toolcall` 测试集上，衡量模型在"是否触发工具调用"这一行为上与预期标签的匹配程度。
+  - `tool_calls_match_rate = (tool_calls_finish_tool_calls + stop_finish_stop) / expected_tool_call_success_count`
   - 四项限统计（混淆矩阵）：
     - `tool_calls_finish_tool_calls`: 预期 tool_call，实际 tool_call (TP)
     - `tool_calls_finish_stop`: 预期 tool_call，实际 stop (FN)
-    - `stop_finish_tool_calls`: 预期 stop，实际 tool_call (FP)
+    - `stop_finish_tool_calls`: expected stop, actual tool_call (FP)
     - `stop_finish_stop`: 预期 stop，实际 stop (TN)
 
-* **工具调用参数准确率（ToolCalls-Schema-Accuracy）：** 在触发工具调用的前提下，生成的函数名和参数符合预期模式的比例。
+* **工具调用参数准确率（ToolCalls-Schema-Accuracy）：** 在成功返回且触发工具调用的前提下，生成的函数名和参数符合预期模式的比例。
   - `schema_accuracy = tool_calls_successful_count / tool_calls_finish_tool_calls`
 
-* **工具调用触发相似度（ToolCalls-Trigger Similarity）：** 以官方 MiniMax 部署结果为基准，用 F1 score 衡量第三方部署的工具调用触发行为与基准的相似度。
+* **工具调用触发相似度（ToolCalls-Trigger Similarity）：** 以官方 MiniMax 部署结果为基准，在双端均成功返回的 `toolcall` 样本交集上用 F1 score 衡量工具调用触发行为与基准的相似度。
   - `precision = TP / (TP + FP)`
   - `recall = TP / (TP + FN)`
   - `trigger_similarity = 2 * precision * recall / (precision + recall)`
 
-* **推理异常率（Error-Only-Reasoning-Rate）：** 检测模型是否陷入”仅输出推理过程（Chain-of-Thought）但无有效内容或工具调用”的错误模式。此类模式通常意味着部署存在问题。
-  - `error_only_reasoning_rate = error_only_reasoning_count / error_only_reasoning_checked_count`
+* **异常坏模式率（Badpattern-Rate）：** 在成功返回的 `badpattern` 测试集上，衡量模型响应触发异常坏模式的比例（越低越好）。
+  - `badpattern_rate = badpattern_hit_count / badpattern_expected_count`
 
-* **语言遵循成功率（Language-Following-Success-Rate）：** 在小语种场景下，检查模型是否能正确遵循语言指令。该指标对 top-k 等解码参数非常敏感。
+* **语言遵循成功率（Language-Following-Success-Rate）：** 在成功返回的 `language` 测试集上，检查模型是否能正确遵循语言要求。
   - `language_following_success_rate = language_following_valid_count / language_following_checked_count`
-
-* **特定场景检查通过率（Scenario-Check-Pass-Rate）：** 验证模型在特定场景下的行为正确性，例如模型能否正确复述工具定义中参数的原始顺序。该指标对供应商是否重排 JSON 对象键（如对 `parameters.properties` 进行字母序排序）非常敏感，此类重排可能影响模型对复杂嵌套 schema 的理解能力。
-  - `scenario_check_pass_rate = scenario_check_valid_count / scenario_check_checked_count`
 
 ## 评估结果
 
@@ -44,11 +41,11 @@
 
 ### MiniMax-M4 模型
 
-| 指标 | 请求成功率 | 工具调用匹配率 | 工具调用参数准确率 | 推理异常率 | 语言遵循成功率 | 特定场景检查通过率 |
-|--------|--------------------|-----------------------------|--------------------|--------------------------------------------|----------------------------------|--------------------------|
-| MiniMax-M4 | 100.00% | 99.00% | 99.52% | 0.00% | 100.00% | 100.00% |
+| 指标 | 请求成功率 | 工具调用匹配率 | 工具调用参数准确率 | Badpattern-Rate | 语言遵循成功率 |
+|--------|--------------------|-----------------------------|--------------------|-----------------|----------------------------------|
+| MiniMax-M4 | 100.00% | 100.00% | 99.53% | 7.72% | 92.33% |
 
-> 基准结果：官方 MiniMax-M4 部署，`pass@10` 取平均。结果目录：`output-dir/MiniMax-M4/`。
+> 基准结果：官方 MiniMax-M4 部署。结果目录：`output-dir/MiniMax-M4/`。
 
 
 ### MiniMax-M3.1-Flash 模型
@@ -140,55 +137,67 @@
 * **工具调用参数准确率**:
 应 **≥98%**，反映格式标准且符合模式的工具调用。
 
-* **推理异常率**:
-应为 **0%**，任何"仅推理"输出（无最终答案或工具调用）的出现都显著表明部署存在异常。
+* **异常坏模式率（Badpattern-Rate）**:
+应与对应模型的官方基准接近（越低越好，例如相比 `MiniMax-M4` 官方基准 `7.72%` 的增幅建议 **≤ +3.0%**）。
 
 * **语言遵循成功率**:
-应 **≥40%**，基于内部多次评估结果，低于此阈值表明潜在的解码问题，在小语种场景尤为明显。
-
-* **特定场景检查通过率**:
-应为 **100%**。该指标检查供应商是否保留了工具定义中 JSON 键的原始顺序。失败表明供应商对 `parameters.properties` 键进行了重排序（如字母序排列），这可能影响模型在复杂嵌套 schema 上的表现。
+应与对应模型的官方基准对齐（例如 `MiniMax-M4` 官方基准为 `92.33%`；历史早期版本底线为 `≥40%`），显著劣化通常表明解码配置或小语种词表/路由存在异常。
 
 ## 快速开始
 
-使用 `verify.py` 脚本即可针对 JSONL 测试集运行验证管道。脚本支持并发请求，并会自动输出详细日志及摘要。
+使用 `verify.py` 即可运行 **268 题**评测集（`cases/toolcall.jsonl`、`cases/badpattern.jsonl`、`cases/language.jsonl`）。
+
+> **提示**：部分 `badpattern` 与 `language` 用例使用 LLM Judge 校验，运行前设置 `JUDGE_API_KEY`（默认使用 `MiniMax-M4`；国内开放平台 Key 可同时设置 `JUDGE_BASE_URL="https://api.minimaxi.com/v1"`）即可评测全部 268 题。
 
 ### 示例
 
 ```bash
-python verify.py sample.jsonl \
-  --model minimax/minimax-m2 \
+export JUDGE_BASE_URL="https://api.minimaxi.com/v1"
+export JUDGE_API_KEY="YOUR_JUDGE_API_KEY"
+
+python verify.py cases \
+  --model MiniMax-M4 \
   --base-url https://YOUR_BASE_URL/v1 \
   --api-key YOUR_API_KEY \
+  --stream \
   --concurrency 5
 ```
 
 ### 参数说明
 
-- `sample.jsonl`: JSONL 测试集的路径。
-- `--model` (必需): 评估模型名称。示例：`minimax/minimax-m2`。
+- `file_path` (可选，默认值=`cases`): 测试集路径，默认读取 `cases` 目录（也支持传入自定义单个 JSONL 文件）。
+- `--suite` (可选，默认值=`all`): 指定仅运行某一子集（`all` / `toolcall` / `badpattern` / `language`）。
+- `--model` (必需): 评估模型名称。示例：`MiniMax-M4`。
 - `--base-url` (必需): 供应商的 API base url。示例：`https://YOUR_BASE_URL/v1`。
 - `--api-key` (可选): 认证令牌；或者在环境中设置 `OPENAI_API_KEY`。
 - `--concurrency` (可选，整数，默认值=5): 最大并发请求数。
 - `--output` (可选，默认值=results.jsonl): 写入详细的每个输入结果的文件。
 - `--summary` (可选，默认值=summary.json): 写入从结果计算的统计指标的文件。
 - `--timeout` (可选，整数，默认值=600): 每个请求的超时时间（秒）。
-- `--retries` (可选，整数，默认值=3): 每个请求的最大自动重试次数。
+- `--retries` (可选，整数，默认值=10): 每个请求的最大自动重试次数。
 - `--extra-body` (可选，JSON 字符串): 要合并到每个请求中的额外字段（例如解码参数）。
+- `--stream` (标志): 启用流式模式。
+- `--use-case-repeat` (标志): 在单一并发池内按每道题配置的 `eval.repeat` 次数运行。
+- `--repeat` (可选，整数): 统一覆盖指定每道题的运行次数。
+- `--judge-api-key` / `--judge-base-url` / `--judge-model`: Judge 模型配置（评测含 `badpattern` 或 `language` 子集时必填；也可通过 `JUDGE_API_KEY` / `JUDGE_BASE_URL` / `JUDGE_MODEL` 环境变量设置）。
 - `--incremental` (标志): 仅重新运行之前失败或新的请求，与现有输出合并，重新统计结果。
 
-### 批量测试（推荐：pass@10）
+### 批量测试
 
-为了获得具有统计显著性的全面评估结果，我们推荐使用批量验证脚本，该脚本会执行多次迭代并聚合指标：
+如需获得稳定的多轮统计评估结果，推荐使用批量验证脚本（按每道题配置的 `eval.repeat` 轮次执行采样并与官方基准对比）：
 
 ```bash
+export JUDGE_BASE_URL='https://api.minimaxi.com/v1'
+export JUDGE_API_KEY='your-judge-api-key'
+
 bash run_batch_sequential.sh \
   --module 'provider-name' \
   --url 'https://api.example.com/v1/' \
-  --model 'model-name' \
+  --model 'MiniMax-M4' \
   --api-key 'your-api-key' \
   --max-workers 10 \
-  --mm-model 'MiniMax-M2.5'
+  --stream \
+  --mm-model 'MiniMax-M4'
 ```
 
 **参数说明：**
@@ -198,21 +207,24 @@ bash run_batch_sequential.sh \
 - `--model`: 模型名称（必需）
 - `--api-key`: API 密钥（必需）
 - `--max-workers`: 并发请求数（默认：10）
+- `--repeat`: 可选统一指定每道题运行次数（默认：按每道题配置的 `eval.repeat` 次数运行）
 - `--stream`: 启用流式模式
-- `--debug`: 调试模式，仅运行前 10 个用例
+- `--debug`: 调试模式，仅运行 10 个跨子集抽样用例
 - `--extra-body`: 额外的请求体参数（JSON 格式）
-- `--mm-model`: 用于对比的 MiniMax 基准模型名称（默认：MiniMax-M2.5）
+- `--mm-model`: 用于对比的 MiniMax 基准模型名称（默认：`MiniMax-M4`）
+- `--judge-api-key` / `--judge-url` / `--judge-model`: Judge 模型配置（也可通过 `JUDGE_API_KEY` / `JUDGE_BASE_URL` / `JUDGE_MODEL` 环境变量设置）
 
 脚本将执行以下操作：
-1. 执行 10 次验证循环（pass@10）
-2. 计算所有循环的聚合指标
+1. 在单一并发池内按每道题配置的 `eval.repeat` 次数运行全部 268 题
+2. 计算全部采样结果的聚合指标
 3. 与基准模型进行对比
-4. 在 `output-dir/batch_<timestamp>/` 中生成详细的指标报告
+4. 在 `output-dir/batch_<timestamp>/` 单目录内生成评测结果与报告
 
 **输出文件：**
-- `metrics_report.json`: 所有循环的聚合指标
+- `<module>_results.jsonl`: 逐次请求结果明细（含 `repeat_index`）
+- `<module>_summary.json`: 汇总统计数据
+- `metrics_report.json`: 聚合指标报告
 - `comparison_report.json`: 与基准模型的对比结果
-- 各循环的单独结果位于 `loop_01/`、`loop_02/` 等目录
 
 ## 后续计划
 

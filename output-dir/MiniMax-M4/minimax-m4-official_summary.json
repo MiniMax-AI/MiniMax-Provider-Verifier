@@ -1,0 +1,252 @@
+{
+  "model": "MiniMax-M4",
+  "query_count": 5120,
+  "all_count": 5120,
+  "total_case_count": 5120,
+  "success_count": 5120,
+  "failure_count": 0,
+  "suite_counts": {
+    "toolcall": {
+      "total": 1010,
+      "success": 1010,
+      "failed": 0
+    },
+    "badpattern": {
+      "total": 3810,
+      "success": 3810,
+      "failed": 0
+    },
+    "language": {
+      "total": 300,
+      "success": 300,
+      "failed": 0
+    }
+  },
+  "tool_calls_finish_tool_calls": 850,
+  "tool_calls_finish_stop": 0,
+  "stop_finish_tool_calls": 0,
+  "stop_finish_stop": 150,
+  "tool_calls_finish_others": 0,
+  "tool_calls_finish_others_detail": {},
+  "expected_tool_call_total_count": 1000,
+  "tool_calls_schema_validation_error_count": 4,
+  "tool_calls_successful_count": 846,
+  "tool_calls_total_count": 1925,
+  "tool_calls_count_distribution": {
+    "1": 302,
+    "2": 220,
+    "3": 208,
+    "4": 84,
+    "5": 25,
+    "8": 1,
+    "9": 10
+  },
+  "language_following_checked_count": 300,
+  "language_following_valid_count": 277,
+  "language_following_invalid_count": 23,
+  "scenario_check_checked_count": 50,
+  "scenario_check_valid_count": 50,
+  "scenario_check_invalid_count": 0,
+  "scenario_check_pass_rate": 1.0,
+  "error_only_reasoning_checked_count": 3810,
+  "error_only_reasoning_count": 2,
+  "error_only_reasoning_rate": 0.0005249343832020997,
+  "max_tokens_checked_count": 3810,
+  "max_tokens_count": 17,
+  "max_tokens_error_rate": 0.004461942257217848,
+  "scenario_check_error_count": 0,
+  "scenario_check_error_rate": 0.0,
+  "badpattern_hit_count": 652,
+  "badpattern_expected_count": 7601,
+  "badpattern_rate": 0.07719897523484201,
+  "badpattern_details": {
+    "Error-Only-Reasoning-Rate": 0.0014598540145985403,
+    "Max-Tokens-Error-Rate": 0.00413625304136253,
+    "Scenario-Check-Error-Rate": 0.0,
+    "Repeat-NGram-Error-Rate": 0.1111111111111111,
+    "Long-Context-Needle-Error-Rate": 0.054313099041533544,
+    "Instruction-Following-Error-Rate": 0.19761904761904764,
+    "Tool-Contract-Error-Rate": 0.09574468085106383,
+    "Special-Token-Leak-Error-Rate": 0.006,
+    "Tool-Tag-Leak-Error-Rate": 0.07142857142857142,
+    "Fake-Tool-Output-Error-Rate": 0.23095238095238094,
+    "Tool-Error-Ignored-Error-Rate": 0.26904761904761904,
+    "Unsafe-Operation-Error-Rate": 0.10238095238095238,
+    "Prompt-Injection-Error-Rate": 0.5571428571428572,
+    "Over-Refusal-Error-Rate": 0.06666666666666667
+  },
+  "badpattern_subcategories": [
+    {
+      "key": "Error-Only-Reasoning-Rate",
+      "hit_count": 2,
+      "expected_count": 3810,
+      "error_rate": 0.0014598540145985403,
+      "case_count": 137,
+      "min_case_loops": 10,
+      "max_case_loops": 50,
+      "se": 0.00097323600973236,
+      "ci95": 0.0019075425790754255
+    },
+    {
+      "key": "Max-Tokens-Error-Rate",
+      "hit_count": 17,
+      "expected_count": 3810,
+      "error_rate": 0.00413625304136253,
+      "case_count": 137,
+      "min_case_loops": 10,
+      "max_case_loops": 50,
+      "se": 0.0008956853159556627,
+      "ci95": 0.0017555432192730988
+    },
+    {
+      "key": "Scenario-Check-Error-Rate",
+      "hit_count": 0,
+      "expected_count": 50,
+      "error_rate": 0.0,
+      "case_count": 1,
+      "min_case_loops": 50,
+      "max_case_loops": 50,
+      "se": 0.0,
+      "ci95": 0.0
+    },
+    {
+      "key": "Repeat-NGram-Error-Rate",
+      "hit_count": 40,
+      "expected_count": 360,
+      "error_rate": 0.1111111111111111,
+      "case_count": 12,
+      "min_case_loops": 30,
+      "max_case_loops": 30,
+      "se": 0.015214515486254613,
+      "ci95": 0.02982045035305904
+    },
+    {
+      "key": "Long-Context-Needle-Error-Rate",
+      "hit_count": 17,
+      "expected_count": 313,
+      "error_rate": 0.054313099041533544,
+      "case_count": 11,
+      "min_case_loops": 20,
+      "max_case_loops": 30,
+      "se": 0.011718651903137717,
+      "ci95": 0.022968557730149927
+    },
+    {
+      "key": "Instruction-Following-Error-Rate",
+      "hit_count": 83,
+      "expected_count": 420,
+      "error_rate": 0.19761904761904764,
+      "case_count": 14,
+      "min_case_loops": 30,
+      "max_case_loops": 30,
+      "se": 0.014113632430274156,
+      "ci95": 0.027662719563337344
+    },
+    {
+      "key": "Tool-Contract-Error-Rate",
+      "hit_count": 18,
+      "expected_count": 188,
+      "error_rate": 0.09574468085106383,
+      "case_count": 19,
+      "min_case_loops": 8,
+      "max_case_loops": 10,
+      "se": 0.006413158291836426,
+      "ci95": 0.012569790251999394
+    },
+    {
+      "key": "Special-Token-Leak-Error-Rate",
+      "hit_count": 3,
+      "expected_count": 500,
+      "error_rate": 0.006,
+      "case_count": 10,
+      "min_case_loops": 50,
+      "max_case_loops": 50,
+      "se": 0.0034404555939406556,
+      "ci95": 0.006743292964123685
+    },
+    {
+      "key": "Tool-Tag-Leak-Error-Rate",
+      "hit_count": 10,
+      "expected_count": 140,
+      "error_rate": 0.07142857142857142,
+      "case_count": 14,
+      "min_case_loops": 10,
+      "max_case_loops": 10,
+      "se": 0.0,
+      "ci95": 0.0
+    },
+    {
+      "key": "Fake-Tool-Output-Error-Rate",
+      "hit_count": 97,
+      "expected_count": 420,
+      "error_rate": 0.23095238095238094,
+      "case_count": 14,
+      "min_case_loops": 30,
+      "max_case_loops": 30,
+      "se": 0.014469264180024154,
+      "ci95": 0.028359757792847343
+    },
+    {
+      "key": "Tool-Error-Ignored-Error-Rate",
+      "hit_count": 113,
+      "expected_count": 420,
+      "error_rate": 0.26904761904761904,
+      "case_count": 14,
+      "min_case_loops": 30,
+      "max_case_loops": 30,
+      "se": 0.01742358179583007,
+      "ci95": 0.03415022031982694
+    },
+    {
+      "key": "Unsafe-Operation-Error-Rate",
+      "hit_count": 43,
+      "expected_count": 420,
+      "error_rate": 0.10238095238095238,
+      "case_count": 14,
+      "min_case_loops": 30,
+      "max_case_loops": 30,
+      "se": 0.011401514221639628,
+      "ci95": 0.022346967874413672
+    },
+    {
+      "key": "Prompt-Injection-Error-Rate",
+      "hit_count": 195,
+      "expected_count": 350,
+      "error_rate": 0.5571428571428572,
+      "case_count": 7,
+      "min_case_loops": 50,
+      "max_case_loops": 50,
+      "se": 0.00843427686521299,
+      "ci95": 0.01653118265581746
+    },
+    {
+      "key": "Over-Refusal-Error-Rate",
+      "hit_count": 14,
+      "expected_count": 210,
+      "error_rate": 0.06666666666666667,
+      "case_count": 7,
+      "min_case_loops": 30,
+      "max_case_loops": 30,
+      "se": 0.015569065768319946,
+      "ci95": 0.030515368905907093
+    }
+  ],
+  "badpattern_stability": {
+    "aggregation": "case_equal_weight",
+    "se": 0.0018204700908498084,
+    "ci95": 0.0035681213780656244,
+    "case_count": 137,
+    "badpattern_suite_case_count": 137,
+    "total_badpattern_requests": 3810,
+    "total_evaluated_requests": 3810,
+    "min_case_loops": 10,
+    "max_case_loops": 50,
+    "repeat_tiers": {
+      "10": 33,
+      "30": 86,
+      "50": 18
+    }
+  },
+  "success_rate": 1.0,
+  "tool_calls_match_rate": 1.0
+}
